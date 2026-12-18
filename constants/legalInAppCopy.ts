@@ -1,4 +1,5 @@
 export const IN_APP_LEGAL_LAST_UPDATED = 'April 16, 2026';
+export const PRIVACY_POLICY_LAST_UPDATED = 'December 18, 2026';
 
 /** https://recoveryroad.app/privacy — line after "This document describes our practices as of the date shown above." */
 export const PRIVACY_POLICY_FOOTER_QUESTIONS_LINE =
@@ -20,11 +21,29 @@ export const PRIVACY_POLICY_SECTIONS: LegalSection[] = [
       'Nothing in this Policy changes the nature of the App.',
   },
   {
-    heading: 'Accounts and where your recovery data lives',
+    heading: 'Personal Information and On-Device Storage',
     body:
-      'For everyday use, the App does not create a RecoveryRoad-hosted cloud login, hosted recovery profile, or central account database operated by us.\n\n' +
-      'Your recovery-related content (such as check-ins, journal entries, plans, and preferences) is stored on your device unless a feature you actively use sends specific information elsewhere, as described below.\n\n' +
-      'Delete account: Settings includes a flow labeled "Delete account." That action permanently erases the categories of locally stored App data listed in the confirmation dialog on this device. It is how you remove your App data from the device; it is not a remote server "account deletion" for core journaling because those records are not stored on our servers by default.\n\n' +
+      'RecoveryRoad stores your optional display name, recovery history, journal entries, daily check-ins, goals, milestones and trusted contacts on your device. The app uses these details to show your progress and help you reach the people you choose.\n\n' +
+      'We don’t upload these records to RecoveryRoad servers to run these features. We don’t sell them or use them for advertising or marketing. Your device’s backup settings may allow a copy in a cloud or computer backup. Purchases, support requests and any optional online features are covered separately below.',
+  },
+  {
+    heading: 'Trusted Contacts and Voluntary Sharing',
+    body:
+      'You can save a trusted contact’s name, phone number and relationship to you. Trusted contact numbers are stored on your device. When you tap Call or Text, RecoveryRoad passes the selected number to your device’s phone or messaging app. RecoveryRoad doesn’t upload trusted contact numbers to its servers.\n\n' +
+      'Text opens a draft that you can edit or discard. When you share a milestone, you can review the message, choose whether to include your day count and the RecoveryRoad name, then select an app and recipient. If you choose email, you select the address in your email app.\n\n' +
+      'Text drafts start without your name or alias. Each milestone preview starts with both options off. With the day count off, the shared title and message omit your recovery duration.\n\n' +
+      'RecoveryRoad doesn’t contact anyone on its own or receive a copy of your private messages or replies. The app you choose may show your phone number, email address or sender name to the recipient, even if you use Stay anonymous in RecoveryRoad.',
+  },
+  {
+    heading: 'Profile Security',
+    body:
+      'You can choose Stay anonymous or enter a display name for your local profile. You don’t need a RecoveryRoad cloud account for these features.\n\n' +
+      'You can lock the app with a PIN or use biometrics on supported devices. Your PIN is checked on your device. Your device verifies your fingerprint or face and tells the app whether the check succeeded. RecoveryRoad doesn’t receive your PIN or biometric data on its servers.',
+  },
+  {
+    heading: 'Removing your data',
+    body:
+      'To erase the local records listed on the confirmation screen, open Settings and choose Remove all app data or Delete account, depending on your version. Removing local data doesn’t cancel a subscription.\n\n' +
       'Apple, Google, and (when enabled) RevenueCat may still retain purchase and billing records under your store account or pseudonymous billing identifier, as described in the Data sharing section.\n\n' +
       "If you'd like us to delete all information tied to your account, you can request us to do so by emailing us at support@recoveryroad.app.",
   },
@@ -68,7 +87,6 @@ export const PRIVACY_POLICY_SECTIONS: LegalSection[] = [
     heading: 'Data storage and location',
     body:
       'On your device. Most App data — including journal entries, check-ins, profile fields, and engagement history — is stored in the application sandbox (AsyncStorage or equivalent) on your phone or tablet. Some sensitive values (such as optional PIN-related material and parts of security diagnostics) use the operating system\'s secure storage (for example iOS Keychain / Android Keystore) where supported. Certain values may additionally be encrypted at the application layer before being written to local storage.\n\n' +
-      'Trusted contact numbers are stored on your device. When you tap Call or Text, RecoveryRoad passes the selected number to your device’s phone or messaging app. RecoveryRoad doesn’t upload trusted contact numbers to its servers.\n\n' +
       'On servers. By default, your full recovery journal is not stored on servers we operate for routine personal use of the App.\n\n' +
       "When optional operator-hosted social features are enabled for the version of the App you are using (the publisher configures this at release), posts, comments, moderated conversation content, moderation reports, and related profile fields you submit are transmitted over HTTPS to and stored by that service's operator under their infrastructure and retention rules.\n\n" +
       'Platform backups. iCloud Backup, Google backup, or computer backups may copy App data according to your device settings. We do not control those backups.',
@@ -103,7 +121,7 @@ export const PRIVACY_POLICY_SECTIONS: LegalSection[] = [
     body:
       '• Access and correction: You can review and update most information inside the App.\n\n' +
       '• Privacy toggles: Where implemented, Settings and onboarding include controls (for example around peer visibility or participation in optional social features).\n\n' +
-      '• Deletion: Use Settings → Delete account to erase locally stored App data on this device as described in the confirmation list. You may reinstall later; Apple/Google/RevenueCat purchase history may still allow "Restore purchases."\n\n' +
+      '• Deletion: Use the local removal option in Settings. Apple, Google or RevenueCat may retain your purchase history to restore purchases.\n\n' +
       '• Uninstalling the App removes the application and its sandbox data from the device in the usual way your platform handles uninstall; backups may persist until rotated by your backup settings.\n\n' +
       '• Store- and processor-held data: For data held only by Apple, Google, or RevenueCat, use their account tools and privacy portals.\n\n' +
       '• Live social data: For data on the optional operator-hosted social service, you can request to have all information tied to your account deleted by emailing us at support@recoveryroad.app.',

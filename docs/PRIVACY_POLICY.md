@@ -1,6 +1,6 @@
 # RecoveryRoad — Privacy Policy
 
-**Last updated:** April 16, 2026
+**Last updated:** December 18, 2026
 
 This document is the same Privacy Policy shown inside the RecoveryRoad app (Settings → Privacy Policy). The canonical text for the shipped app is maintained in `constants/legalInAppCopy.ts` (`PRIVACY_POLICY_SECTIONS`) so the in-app screen, this file, and the hosted HTML export stay aligned. After edits, update the **Last updated** date in `constants/legalInAppCopy.ts` and republish the web copy.
 
@@ -20,13 +20,31 @@ RecoveryRoad is a self-help and wellness support tool. It is not medical advice,
 
 Nothing in this Policy changes the nature of the App.
 
-## Accounts and where your recovery data lives
+## Personal Information and On-Device Storage
 
-For everyday use, the App does not create a RecoveryRoad–hosted cloud login, hosted recovery profile, or central account database operated by us.
+RecoveryRoad stores your optional display name, recovery history, journal entries, daily check-ins, goals, milestones and trusted contacts on your device. The app uses these details to show your progress and help you reach the people you choose.
 
-Your recovery-related content (such as check-ins, journal entries, plans, and preferences) is stored on your device unless a feature you actively use sends specific information elsewhere, as described below.
+We don’t upload these records to RecoveryRoad servers to run these features. We don’t sell them or use them for advertising or marketing. Your device’s backup settings may allow a copy in a cloud or computer backup. Purchases, support requests and any optional online features are covered separately below.
 
-**Delete account:** Settings includes a flow labeled “Delete account.” That action permanently erases the categories of locally stored App data listed in the confirmation dialog on this device. It is how you remove your App data from the device; it is not a remote server “account deletion” for core journaling because those records are not stored on our servers by default.
+## Trusted Contacts and Voluntary Sharing
+
+You can save a trusted contact’s name, phone number and relationship to you. Trusted contact numbers are stored on your device. When you tap Call or Text, RecoveryRoad passes the selected number to your device’s phone or messaging app. RecoveryRoad doesn’t upload trusted contact numbers to its servers.
+
+Text opens a draft that you can edit or discard. When you share a milestone, you can review the message, choose whether to include your day count and the RecoveryRoad name, then select an app and recipient. If you choose email, you select the address in your email app.
+
+Text drafts start without your name or alias. Each milestone preview starts with both options off. With the day count off, the shared title and message omit your recovery duration.
+
+RecoveryRoad doesn’t contact anyone on its own or receive a copy of your private messages or replies. The app you choose may show your phone number, email address or sender name to the recipient, even if you use Stay anonymous in RecoveryRoad.
+
+## Profile Security
+
+You can choose Stay anonymous or enter a display name for your local profile. You don’t need a RecoveryRoad cloud account for these features.
+
+You can lock the app with a PIN or use biometrics on supported devices. Your PIN is checked on your device. Your device verifies your fingerprint or face and tells the app whether the check succeeded. RecoveryRoad doesn’t receive your PIN or biometric data on its servers.
+
+## Removing your data
+
+To erase the local records listed on the confirmation screen, open Settings and choose Remove all app data or Delete account, depending on your version. Removing local data doesn’t cancel a subscription.
 
 Apple, Google, and (when enabled) RevenueCat may still retain purchase and billing records under your store account or pseudonymous billing identifier, as described in the Data sharing section.
 
@@ -121,7 +139,7 @@ We do not intentionally disclose your on-device recovery journal to advertisers.
 
 - **Access and correction:** You can review and update most information inside the App.
 - **Privacy toggles:** Where implemented, Settings and onboarding include controls (for example around peer visibility or community participation).
-- **Deletion:** Use Settings → Delete account to erase locally stored App data on this device as described in the confirmation list. You may reinstall later; Apple/Google/RevenueCat purchase history may still allow “Restore purchases.”
+- **Deletion.** Use the local removal option in Settings. Apple, Google or RevenueCat may retain your purchase history to restore purchases.
 - **Uninstalling the App** removes the application and its sandbox data from the device in the usual way your platform handles uninstall; backups may persist until rotated by your backup settings.
 - **Store- and processor-held data:** For data held only by Apple, Google, or RevenueCat, use their account tools and privacy portals.
 - **Live social data:** For data on the optional community server, contact that operator’s support or use in-app reporting tools they provide.

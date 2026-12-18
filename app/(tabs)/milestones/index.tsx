@@ -7,6 +7,7 @@ import {
   Pressable,
   Alert,
   Share,
+  ScrollView,
   Platform,
   Modal,
 } from 'react-native';
@@ -46,9 +47,9 @@ import { useJournal } from '../../../core/domains/useJournal';
 import { usePledges } from '../../../core/domains/usePledges';
 import { useEngagement } from '../../../providers/EngagementProvider';
 import { MILESTONE_DATA } from '../../../constants/milestones';
-import { MILESTONE_SHARE_MESSAGES, SHAREABLE_FOOTER, BRAND } from '../../../constants/branding';
+import { buildMilestoneShare } from '../../../utils/milestoneShare';
 import { MicroWin, GrowthDimension } from '../../../types';
-import { Share2, X as XIcon, ShieldCheck as ShieldCheckBrand, Eye, EyeOff } from 'lucide-react-native';
+import { Share2, X as XIcon, Eye } from 'lucide-react-native';
 
 const MILESTONE_ICON_MAP: Record<string, React.ComponentType<{ size: number; color: string }>> = {
   sunrise: Sunrise,
@@ -255,129 +256,100 @@ const StreakSection = React.memo(({
   );
 });
 
-interface ShareableMilestone {
+const ShareMilestoneModal = React.memo(({ days, onClose }: {
   days: number;
-  title: string;
-  headline: string;
-  body: string;
-}
-
-const ShareMilestoneModal = React.memo(({ visible, milestone, onClose }: {
-  visible: boolean;
-  milestone: ShareableMilestone | null;
   onClose: () => void;
 }) => {
-  const [includeApp, setIncludeApp] = useState<boolean>(true);
-  const [includeDetails, setIncludeDetails] = useState<boolean>(false);
+  const [includeApp, setIncludeApp] = useState(false);
+  const [includeDayCount, setIncludeDayCount] = useState(false);
+  const draft = buildMilestoneShare(days, { includeDayCount, includeApp });
   const scaleAnim = useRef(new Animated.Value(0.9)).current;
   const opacityAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    if (visible) {
-      Animated.parallel([
-        Animated.spring(scaleAnim, { toValue: 1, useNativeDriver: true, tension: 60, friction: 9 }),
-        Animated.timing(opacityAnim, { toValue: 1, duration: 200, useNativeDriver: true }),
-      ]).start();
-    } else {
-      scaleAnim.setValue(0.9);
-      opacityAnim.setValue(0);
-    }
-  }, [visible]);
+    const animation = Animated.parallel([
+      Animated.spring(scaleAnim, { toValue: 1, useNativeDriver: true, tension: 60, friction: 9 }),
+      Animated.timing(opacityAnim, { toValue: 1, duration: 200, useNativeDriver: true }),
+    ]);
+    animation.start();
+    return () => animation.stop();
+  }, [scaleAnim, opacityAnim]);
 
-  const getShareText = useCallback(() => {
-    if (!milestone) return '';
-    let text = `${milestone.headline}\n\n${milestone.body}`;
-    if (includeDetails) {
-      text += `\n\n${milestone.days} days of recovery protection.`;
-    }
-    if (includeApp) {
-      text += `\n\n${SHAREABLE_FOOTER}`;
-    }
-    return text;
-  }, [milestone, includeApp, includeDetails]);
-
-  const handleShare = useCallback(async () => {
-    if (!milestone) return;
+  const handleShare = async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     try {
-      await Share.share({
-        message: getShareText(),
-        title: milestone.headline,
-      });
+      await Share.share(draft.payload);
       onClose();
-    } catch (error) {
-      console.log('Share error:', error);
+    } catch {
+      Alert.alert('Unable to share', 'Please try again or close the preview.');
     }
-  }, [milestone, getShareText, onClose]);
-
-  if (!milestone) return null;
+  };
 
   return (
-    <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
+    <Modal visible transparent animationType="none" onRequestClose={onClose}>
       <View style={shareStyles.overlay}>
         <Animated.View style={[shareStyles.container, { opacity: opacityAnim, transform: [{ scale: scaleAnim }] }]}>
           <View style={shareStyles.header}>
             <Text style={shareStyles.headerTitle}>Share Milestone</Text>
-            <Pressable onPress={onClose} hitSlop={12} style={shareStyles.closeBtn}>
+            <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close preview" style={shareStyles.closeBtn}>
               <XIcon size={18} color={Colors.textSecondary} />
             </Pressable>
           </View>
 
-          <View style={shareStyles.previewCard}>
-            <View style={shareStyles.previewAccent} />
-            <View style={shareStyles.previewContent}>
-              <View style={shareStyles.previewBadge}>
-                <ShieldCheckBrand size={14} color={Colors.primary} />
-                <Text style={shareStyles.previewBadgeText}>{BRAND.tagline}</Text>
+          <ScrollView style={{ flexShrink: 1 }}>
+            <View style={shareStyles.previewCard}>
+              <View style={shareStyles.previewAccent} />
+              <View style={shareStyles.previewContent}>
+                <Text style={shareStyles.previewHeadline}>{draft.payload.title}</Text>
+                <Text style={shareStyles.previewBody}>{draft.body}</Text>
+                {draft.countLine && <Text style={shareStyles.previewDays}>{draft.countLine}</Text>}
+                {draft.footer && <Text style={shareStyles.previewFooter}>{draft.footer}</Text>}
               </View>
-              <Text style={shareStyles.previewHeadline}>{milestone.headline}</Text>
-              <Text style={shareStyles.previewBody}>{milestone.body}</Text>
-              {includeDetails && (
-                <Text style={shareStyles.previewDays}>{milestone.days} days of recovery protection</Text>
-              )}
-              {includeApp && (
-                <Text style={shareStyles.previewFooter}>{SHAREABLE_FOOTER}</Text>
-              )}
             </View>
-          </View>
 
-          <View style={shareStyles.privacySection}>
-            <View style={shareStyles.privacyHeader}>
-              <Eye size={14} color={Colors.textSecondary} />
-              <Text style={shareStyles.privacyTitle}>Privacy Controls</Text>
+            <View style={shareStyles.privacySection}>
+              <View style={shareStyles.privacyHeader}>
+                <Eye size={14} color={Colors.textSecondary} />
+                <Text style={shareStyles.privacyTitle}>Privacy Controls</Text>
+              </View>
+              <Text style={shareStyles.privacyNote}>
+                Review the message above. You’ll choose where to send it on the next screen.
+              </Text>
+              <Pressable
+                style={shareStyles.toggleRow}
+                accessibilityRole="switch"
+                accessibilityState={{ checked: includeDayCount }}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setIncludeDayCount(value => !value);
+                }}
+              >
+                <Text style={shareStyles.toggleLabel}>Include day count</Text>
+                <View style={[shareStyles.toggleDot, includeDayCount && shareStyles.toggleDotActive]}>
+                  {includeDayCount && <View style={shareStyles.toggleInner} />}
+                </View>
+              </Pressable>
+              <Pressable
+                style={shareStyles.toggleRow}
+                accessibilityRole="switch"
+                accessibilityState={{ checked: includeApp }}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setIncludeApp(value => !value);
+                }}
+              >
+                <Text style={shareStyles.toggleLabel}>Include RecoveryRoad name</Text>
+                <View style={[shareStyles.toggleDot, includeApp && shareStyles.toggleDotActive]}>
+                  {includeApp && <View style={shareStyles.toggleInner} />}
+                </View>
+              </Pressable>
             </View>
-            <Text style={shareStyles.privacyNote}>
-              No personal data, addiction type, or identifying info is shared.
-            </Text>
-            <Pressable
-              style={shareStyles.toggleRow}
-              onPress={() => {
-                Haptics.selectionAsync();
-                setIncludeDetails(!includeDetails);
-              }}
-            >
-              <Text style={shareStyles.toggleLabel}>Include day count</Text>
-              <View style={[shareStyles.toggleDot, includeDetails && shareStyles.toggleDotActive]}>
-                {includeDetails && <View style={shareStyles.toggleInner} />}
-              </View>
-            </Pressable>
-            <Pressable
-              style={shareStyles.toggleRow}
-              onPress={() => {
-                Haptics.selectionAsync();
-                setIncludeApp(!includeApp);
-              }}
-            >
-              <Text style={shareStyles.toggleLabel}>Include app attribution</Text>
-              <View style={[shareStyles.toggleDot, includeApp && shareStyles.toggleDotActive]}>
-                {includeApp && <View style={shareStyles.toggleInner} />}
-              </View>
-            </Pressable>
-          </View>
+          </ScrollView>
 
           <Pressable
             style={({ pressed }) => [shareStyles.shareBtn, pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] }]}
             onPress={handleShare}
+            accessibilityRole="button"
             testID="share-milestone-btn"
           >
             <Send size={16} color={Colors.white} />
@@ -400,6 +372,7 @@ const shareStyles = StyleSheet.create({
   container: {
     width: '100%',
     maxWidth: 380,
+    maxHeight: '100%',
     backgroundColor: Colors.cardBackground,
     borderRadius: 24,
     padding: 22,
@@ -439,18 +412,6 @@ const shareStyles = StyleSheet.create({
   previewContent: {
     flex: 1,
     padding: 16,
-  },
-  previewBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginBottom: 10,
-  },
-  previewBadgeText: {
-    fontSize: 10,
-    fontWeight: '600' as const,
-    color: Colors.primary,
-    letterSpacing: 0.5,
   },
   previewHeadline: {
     fontSize: 18,
@@ -500,12 +461,15 @@ const shareStyles = StyleSheet.create({
     marginBottom: 12,
   },
   toggleRow: {
+    minHeight: 44,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingVertical: 8,
   },
   toggleLabel: {
+    flexShrink: 1,
+    marginRight: 8,
     fontSize: 13,
     color: Colors.text,
     fontWeight: '500' as const,
@@ -588,29 +552,11 @@ export default function MilestonesScreen() {
     updateGrowthDimensions(checkIns, daysSoberCalc, journal.length, pledgeStreak);
   }, [checkIns, checkInsFingerprint, daysSoberCalc, journal.length, pledgeStreak, updateGrowthDimensions]);
 
-  const [shareModalVisible, setShareModalVisible] = useState<boolean>(false);
-  const [shareableMilestone, setShareableMilestone] = useState<ShareableMilestone | null>(null);
+  const [shareDays, setShareDays] = useState<number | null>(null);
 
-  const handleShareMilestone = useCallback((milestone: { days: number; title: string }) => {
+  const handleShareMilestone = useCallback((days: number) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    const shareMsg = MILESTONE_SHARE_MESSAGES[milestone.days];
-    if (shareMsg) {
-      setShareableMilestone({
-        days: milestone.days,
-        title: milestone.title,
-        headline: shareMsg.headline,
-        body: shareMsg.body,
-      });
-      setShareModalVisible(true);
-    } else {
-      setShareableMilestone({
-        days: milestone.days,
-        title: milestone.title,
-        headline: `${milestone.title} Achieved`,
-        body: `${milestone.days} days of protecting my recovery. Every day matters.`,
-      });
-      setShareModalVisible(true);
-    }
+    setShareDays(days);
   }, []);
 
   const handleUseProtection = useCallback(() => {
@@ -782,7 +728,7 @@ export default function MilestonesScreen() {
                   <Text style={styles.unlockedText}>Achieved</Text>
                   <Pressable
                     style={({ pressed }) => [styles.shareIconBtn, pressed && { opacity: 0.7 }]}
-                    onPress={() => handleShareMilestone(milestone)}
+                    onPress={() => handleShareMilestone(milestone.days)}
                     hitSlop={8}
                     testID={`share-milestone-${milestone.days}`}
                   >
@@ -797,11 +743,10 @@ export default function MilestonesScreen() {
 
       <View style={{ height: 40 }} />
 
-      <ShareMilestoneModal
-        visible={shareModalVisible}
-        milestone={shareableMilestone}
-        onClose={() => setShareModalVisible(false)}
-      />
+      {/* Mount a fresh preview so a prior opt-in never carries over. */}
+      {shareDays !== null && (
+        <ShareMilestoneModal key={shareDays} days={shareDays} onClose={() => setShareDays(null)} />
+      )}
     </ScreenScrollView>
   );
 }

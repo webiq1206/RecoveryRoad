@@ -13,7 +13,6 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowRight, X } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
-import { useUser } from '../core/domains/useUser';
 import { useSupportContacts } from '../core/domains/useSupportContacts';
 import { useConnection } from '../providers/ConnectionProvider';
 import { mergeTrustedAndEmergencyContacts } from '../utils/mergeEmergencyContacts';
@@ -47,7 +46,6 @@ const STEPS: CrisisStep[] = ['landing', ...CRISIS_TOOL_IDS];
 export default function CrisisModeScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { profile } = useUser();
   const { emergencyContacts } = useSupportContacts();
   const { trustedContacts } = useConnection();
   const contactsForCrisis = useMemo(
@@ -241,13 +239,12 @@ export default function CrisisModeScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     logToolUsage({ toolId: 'connect', context: 'crisis', action: 'completed', meta: { method: 'text' } });
     const cleaned = phone.replace(/[^0-9+]/g, '');
-    const displayName = profile?.name || 'Me';
-    const message = encodeURIComponent(`I'm having a tough moment and could use some support. - ${displayName}`);
+    const message = encodeURIComponent("I'm having a tough moment and could use some support.");
     const separator = Platform.OS === 'ios' ? '&' : '?';
     Linking.openURL(`sms:${cleaned}${separator}body=${message}`).catch(() => {
       Alert.alert('Unable to Text', `Please text ${phone} manually.`);
     });
-  }, [logToolUsage, profile?.name]);
+  }, [logToolUsage]);
 
   const groundingIndexRef = useRef(groundingIndex);
   useEffect(() => {

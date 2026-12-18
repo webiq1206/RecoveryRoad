@@ -58,7 +58,7 @@ export default function ConnectionScreen() {
   useHydrateToolUsageStore();
   const logToolUsage = useToolUsageStore.use.logToolUsage();
   const {
-    trustedContacts, displayName, chatIdentityLabel,
+    trustedContacts,
     setUserDisplayName,
     addTrustedContact, removeTrustedContact, updateContactAvailability,
   } = useConnection();
@@ -134,8 +134,7 @@ export default function ConnectionScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 
     const cleaned = phone.replace(/[^0-9+]/g, '');
-    const fromName = chatIdentityLabel || displayName || 'Me';
-    const message = encodeURIComponent(`Hi - it's ${fromName}. Just checking in. Could use a little support right now.`);
+    const message = encodeURIComponent('Hi, just checking in. Could use a little support right now.');
     const separator = Platform.OS === 'ios' ? '&' : '?';
 
     logToolUsage({
@@ -148,7 +147,7 @@ export default function ConnectionScreen() {
     Linking.openURL(`sms:${cleaned}${separator}body=${message}`).catch(() => {
       Alert.alert('Unable to Text', `Please text ${phone} manually.`);
     });
-  }, [chatIdentityLabel, displayName, logToolUsage]);
+  }, [logToolUsage]);
 
   const handleRemoveContact = useCallback((id: string, name: string) => {
     Alert.alert('Remove Contact', `Remove ${name} from your trusted circle?`, [

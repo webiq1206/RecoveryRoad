@@ -5,7 +5,7 @@ import { Stack } from 'expo-router';
 import { ScreenScrollView } from './ScreenScrollView';
 import Colors from '../constants/colors';
 import type { LegalSection } from '../constants/legalInAppCopy';
-import { IN_APP_LEGAL_LAST_UPDATED, PRIVACY_POLICY_FOOTER_QUESTIONS_LINE } from '../constants/legalInAppCopy';
+import { IN_APP_LEGAL_LAST_UPDATED, PRIVACY_POLICY_LAST_UPDATED, PRIVACY_POLICY_FOOTER_QUESTIONS_LINE } from '../constants/legalInAppCopy';
 import { formatLegalDocumentContactFooter, getSupportEmail } from '../core/supportContact';
 
 const SUPPORT_EMAIL_LITERAL = 'support@recoveryroad.app';
@@ -60,6 +60,7 @@ export function LegalDocumentLayout({
   headerAccessory,
   documentEndMatter = 'support',
 }: Props) {
+  const lastUpdated = documentEndMatter === 'privacySite' ? PRIVACY_POLICY_LAST_UPDATED : IN_APP_LEGAL_LAST_UPDATED;
   const supportFooter = formatLegalDocumentContactFooter();
   const footerLead =
     documentEndMatter === 'termsSite'
@@ -80,7 +81,7 @@ export function LegalDocumentLayout({
         }}
       />
       <ScreenScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator>
-        <Text style={styles.meta}>Last updated: {IN_APP_LEGAL_LAST_UPDATED}</Text>
+        <Text style={styles.meta}>Last updated: {lastUpdated}</Text>
         {intro ? <Text style={styles.intro}>{intro}</Text> : null}
         {headerAccessory ? <View style={styles.accessoryWrap}>{headerAccessory}</View> : null}
         {sections.map((s, i) => (

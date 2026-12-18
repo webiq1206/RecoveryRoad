@@ -1,7 +1,7 @@
 {
   "name": "recoveryroad",
   "main": "expo-router/entry",
-  "version": "1.0.1",
+  "version": "1.0.5",
   "scripts": {
     "start": "node ./scripts/expo-start-lan-ip.mjs --lan",
     "start:clear": "node ./scripts/expo-start-lan-ip.mjs -c --lan",
@@ -16,7 +16,7 @@
     "start-web": "expo start --web",
     "start-web-dev": "expo start --web",
     "lint": "expo lint",
-    "test": "bun test utils/mergeProfile.test.ts utils/checkInSliderValue.test.ts utils/checkInStepperHold.test.ts utils/checkInDataContract.test.ts utils/contactToolUsagePrivacy.test.ts utils/useToolUsageStore.test.ts",
+    "test": "bun test utils/mergeProfile.test.ts utils/checkInSliderValue.test.ts utils/checkInStepperHold.test.ts utils/checkInDataContract.test.ts utils/contactToolUsagePrivacy.test.ts utils/useToolUsageStore.test.ts utils/privateSharing.test.ts",
     "qa:ia-strict": "node scripts/qa-ia-strict.mjs",
     "audit:nav": "node scripts/audit-navigation-routes.mjs",
     "android": "node ./scripts/expo-with-packager-env.mjs run:android",

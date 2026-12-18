@@ -2,6 +2,7 @@ import React from 'react';
 import { Animated, Pressable, ScrollView, Text, View } from 'react-native';
 import { Check, ChevronRight, Cookie, Ear, Eye, Flower2, Hand } from 'lucide-react-native';
 
+import { CrisisBackdrop } from './CrisisBackdrop';
 import { crisisStyles, CRISIS_COLORS } from './styles';
 import { GROUNDING_STEPS } from './constants';
 
@@ -23,6 +24,7 @@ function GroundingIcon({ type, size, color }: { type: string; size: number; colo
 }
 
 export function CrisisGroundingStep(props: {
+  companion?: React.ReactNode;
   fadeAnim: Animated.Value;
   slideAnim: Animated.Value;
   groundingIndex: number;
@@ -35,25 +37,24 @@ export function CrisisGroundingStep(props: {
   const items = Array.from({ length: current.count }, (_, i) => i);
 
   return (
-    <Animated.View style={[crisisStyles.crisisStepFitOuter, { opacity: fadeAnim, transform: [{ translateY: slideAnim }] }]}>
-      <View style={crisisStyles.crisisStepFitHeader}>
-        <Text style={crisisStyles.stepLabel}>Ground Yourself</Text>
-        <Text style={[crisisStyles.stepHint, crisisStyles.crisisStepFitHint]}>Focus on your senses</Text>
-      </View>
-
-      <View style={crisisStyles.crisisStepFitMain}>
-        <ScrollView
-          style={{ flex: 1, width: '100%' }}
-          contentContainerStyle={crisisStyles.crisisStepFitMainScrollContent}
-          bounces={false}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
+    <Animated.View style={[crisisStyles.crisisStepSingleScrollOuter, { opacity: fadeAnim, transform: [{ translateY: slideAnim }] }]}>
+      <ScrollView
+        style={{ flex: 1, width: '100%' }}
+        contentContainerStyle={crisisStyles.crisisStepFullScrollContent}
+        bounces={false}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
+        <Text accessibilityRole="header" style={[crisisStyles.stepLabel, crisisStyles.stepNoMargin]}>Ground Yourself</Text>
+        <Text style={[crisisStyles.stepHint, crisisStyles.stepTextSpacing]}>Focus on your senses</Text>
+        {props.companion}
+          <View style={[crisisStyles.featurePanel, crisisStyles.groundingPanel]}>
+          <CrisisBackdrop tone="violet" />
           <View style={[crisisStyles.crisisGroundingIconWrap, { backgroundColor: current.color + '15' }]}>
             <GroundingIcon type={current.icon} size={32} color={current.color} />
           </View>
 
-          <Text style={[crisisStyles.crisisGroundingSense, { color: current.color }]}>{current.sense}</Text>
+          <Text style={[crisisStyles.crisisGroundingSense, { marginBottom: 36, color: current.color }]}>{current.sense}</Text>
           <Text style={crisisStyles.crisisGroundingPrompt}>{current.prompt}</Text>
 
           <View style={crisisStyles.crisisGroundingChecks}>
@@ -66,6 +67,9 @@ export function CrisisGroundingStep(props: {
                     crisisStyles.crisisGroundingCheckItem,
                     checked && { backgroundColor: current.color + '25', borderColor: current.color },
                   ]}
+                  accessibilityRole="checkbox"
+                  accessibilityLabel={`${current.sense}, item ${i + 1}`}
+                  accessibilityState={{ checked }}
                   onPress={() => onCheck(i)}
                   testID={`grounding-check-${i}`}
                 >
@@ -91,10 +95,7 @@ export function CrisisGroundingStep(props: {
               />
             ))}
           </View>
-        </ScrollView>
-      </View>
-
-      <View style={crisisStyles.crisisStepFitFooter}>
+          </View>
         <Pressable
           style={({ pressed }) => [crisisStyles.continueBtn, { marginTop: 0 }, pressed && { opacity: 0.7 }]}
           onPress={onSkip}
@@ -103,7 +104,7 @@ export function CrisisGroundingStep(props: {
           <Text style={crisisStyles.continueBtnText}>Skip</Text>
           <ChevronRight size={20} color={CRISIS_COLORS.MUTED} />
         </Pressable>
-      </View>
+      </ScrollView>
     </Animated.View>
   );
 }

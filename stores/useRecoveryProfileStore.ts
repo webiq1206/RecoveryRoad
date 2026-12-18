@@ -3,7 +3,8 @@
  * Consumed by RecoveryProvider (facade). Can be used directly by screens for a lighter dependency.
  */
 
-import { useEffect, useMemo } from 'react';
+import { useEffect, useState } from 'react';
+import { getLocalDateKey } from '../utils/checkInDate';
 import { create } from 'zustand';
 import { subscribeWithSelector } from 'zustand/middleware';
 import type { UserProfile, TimelineEvent, RelapsePlan } from '../types';
@@ -14,6 +15,7 @@ import {
   loadStorageItem,
   saveStorageItem,
 } from '../core/persistence';
+import { recoveryDays } from '../utils/previewRecovery';
 import { createSelectors } from './zustand/createSelectors';
 
 type RecoveryProfileState = {
@@ -46,8 +48,7 @@ type RecoveryProfileState = {
 };
 
 function computeDaysSober(profile: UserProfile, now = new Date()): number {
-  const soberDate = new Date(profile.soberDate);
-  return Math.max(0, Math.floor((now.getTime() - soberDate.getTime()) / 86400000));
+  return recoveryDays(profile.soberDate, now) ?? 0;
 }
 
 const baseUseRecoveryProfileStore = create<RecoveryProfileState>()(
@@ -87,7 +88,7 @@ const baseUseRecoveryProfileStore = create<RecoveryProfileState>()(
         recoveryProfile: { ...rp, relapseCount: (rp.relapseCount ?? 0) + 1 },
       };
 
-      const today = new Date().toISOString().split('T')[0];
+      const today = getLocalDateKey();
       const event: TimelineEvent = {
         id: `relapse-${Date.now()}`,
         type: 'relapse',
@@ -124,7 +125,12 @@ export const useRecoveryProfileStore = createSelectors(baseUseRecoveryProfileSto
 
 export function useDaysSober(): number {
   const profile = useRecoveryProfileStore.use.profile();
-  return useMemo(() => computeDaysSober(profile), [profile.soberDate]);
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const interval = setInterval(() => setNow(new Date()), 30000);
+    return () => clearInterval(interval);
+  }, []);
+  return computeDaysSober(profile, now);
 }
 
 export function useHydrateRecoveryProfileStore() {

@@ -37,6 +37,8 @@ export function CrisisStateActions({
                 pressed && { opacity: 0.9 },
               ]}
               onPress={() => onSelectState(state)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: isActive }}
               testID={`crisis-state-${state}`}
             >
               <Text

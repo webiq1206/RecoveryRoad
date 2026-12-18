@@ -1,0 +1,170 @@
+:root,html[data-field-guide="coast"] {
+  --fg-canvas:#e7f0f4;--fg-paper:#f9fcff;--fg-ice:#cee4f1;--fg-mint:#ccece7;--fg-violet:#e1d8f4;
+  --fg-ink:#192e46;--fg-muted:#364e65;--fg-accent:#173f78;--fg-fill:#234b88;--fg-line:#9fbace;--fg-error:#922637;
+  --fg-t1:#d4dcf6;--fg-t2:#cae9e1;--fg-t3:#e8dcf7;--fg-t4:#cce5f4;--fg-t5:#d8d9f3;--fg-tracker:#dcebf0;
+  --fg-plot:#eef3fa;--fg-shadow:0 8px 22px #142f4114;--fg-radius:22px;
+}
+html[data-field-guide="night"]{
+  color-scheme:dark;--fg-canvas:#101e2c;--fg-paper:#182d40;--fg-ice:#1b3b54;--fg-mint:#1b4149;--fg-violet:#333356;
+  --fg-ink:#f5f7ff;--fg-muted:#c2d5e5;--fg-accent:#a6f0ea;--fg-fill:#216269;--fg-line:#527889;--fg-error:#ffbcc4;
+  --fg-t1:#283654;--fg-t2:#184653;--fg-t3:#393553;--fg-t4:#214255;--fg-t5:#333e67;--fg-tracker:#142635;
+  --fg-plot:#24364d;--fg-shadow:0 3px 10px #060d1855;--fg-radius:14px;
+}
+html[data-field-guide="violet"]{
+  color-scheme:dark;--fg-canvas:#201a37;--fg-paper:#30294a;--fg-ice:#283855;--fg-mint:#254655;--fg-violet:#44375f;
+  --fg-ink:#fbf7ff;--fg-muted:#dfd5f2;--fg-accent:#e1ceff;--fg-fill:#614d9c;--fg-line:#806e9f;--fg-error:#ffc1d0;
+  --fg-t1:#473158;--fg-t2:#254953;--fg-t3:#4c395f;--fg-t4:#2d4264;--fg-t5:#454275;--fg-tracker:#282043;
+  --fg-plot:#3a3152;--fg-shadow:0 10px 24px #09031870;--fg-radius:25px;
+}
+html[data-field-guide="original"]{
+  --fg-canvas:#f5f8fc;--fg-paper:#fff;--fg-ice:#e5f2fd;--fg-mint:#e2f3fa;--fg-violet:#eeebfa;
+  --fg-ink:#1d3046;--fg-muted:#455a71;--fg-accent:#284bb4;--fg-fill:#284bb4;--fg-line:#aabbd5;--fg-error:#962f38;
+  --fg-t1:#e1e9fc;--fg-t2:#def3f0;--fg-t3:#eee7fa;--fg-t4:#ddeffb;--fg-t5:#e1e3f9;--fg-tracker:#e9f1f9;
+  --fg-plot:#eff1fa;--fg-shadow:none;--fg-radius:22px;
+}
+body{background:var(--fg-canvas)}
+:where(button,[role=button],a,[role=link],input,textarea):focus-visible{outline:3px solid var(--fg-accent)!important;outline-offset:3px}
+/* The five main screens share the selected design card's middle swatch. */
+:root { --fg-main-tab:#197e82; --fg-main-tab-ink:#fff; }
+html[data-field-guide="night"] { --fg-main-tab:#195263; }
+html[data-field-guide="violet"] { --fg-main-tab:#493d7c; }
+html[data-field-guide="original"] { --fg-main-tab:#ddeffb; --fg-main-tab-ink:#192e46; }
+:is([data-testid="fg-tracker"],[data-testid="fg-today"],[data-testid="fg-progress"],[data-testid="fg-tools"],[data-testid="fg-support"]) {
+  background-color:var(--fg-main-tab)!important;
+}
+[data-testid="fg-main-tab-header"]{
+  --fg-ink:var(--fg-main-tab-ink);
+  --fg-accent:var(--fg-main-tab-ink);
+}
+html:has(:is([data-testid="fg-tracker"],[data-testid="fg-today"],[data-testid="fg-progress"],[data-testid="fg-tools"],[data-testid="fg-support"]):not([aria-hidden="true"])):is([data-field-route="/"],[data-field-route="/today"],[data-field-route="/progress"],[data-field-route="/journal"],[data-field-route="/support"]) body {
+  background:var(--fg-main-tab);
+}
+html[data-field-route="/progress"] #root, html[data-field-route="/journal"] #root {filter:none;}
+[data-testid="fg-trends-expanded"] {color-scheme:light;}
+[data-testid="daily-trends"] {background:#f8fbff;border-radius:12px;}
+
+[data-testid="fg-history-summary"]{background:var(--fg-plot)!important;border-color:var(--fg-line)!important}
+[data-testid="fg-tracker-today-block"]{--fg-paper:#fff;--fg-accent:#174A4B;--fg-line:#377F79}
+[data-fg-row="true"]{background:var(--fg-paper)!important;border-color:var(--fg-line)!important}
+[data-fg-external="true"] div{color:var(--fg-accent)!important}
+[data-testid="fg-note"]{background:var(--fg-paper)!important;color:var(--fg-ink)!important}
+[data-testid="fg-note"]::placeholder{color:var(--fg-muted)!important}
+[data-fg-tone], [data-testid^="fg-tool-"]{border-radius:var(--fg-radius)!important;box-shadow:var(--fg-shadow)}
+[data-testid^="fg-tool-"]{border-color:var(--fg-line)!important}
+[data-testid^="fg-tool-"] [role="button"] div{color:#383568!important}
+html[data-field-guide="night"] [data-fg-tone],html[data-field-guide="night"] [data-testid^="fg-tool-"]{border-left:4px solid #76c6ca!important}
+html[data-field-guide="night"] [data-testid^="fg-tool-"] > div:first-child > div:first-child{flex-direction:row!important;align-items:center;gap:9px}
+html[data-field-guide="night"] [data-testid="fg-guide-hero"]{border-radius:14px!important;border-left:4px solid #8fe4dc}
+html[data-field-guide="violet"] [data-testid^="fg-tool-"]{border:1px solid #9b83bd!important;border-right-width:4px!important}
+html[data-field-guide="violet"] [data-testid^="fg-tool-"] > div:first-child{align-items:flex-end}
+html[data-field-guide="violet"] [data-testid="fg-guide-hero"]{border:1px solid #a08ac6!important;box-shadow:var(--fg-shadow)}
+html:is([data-field-guide="night"],[data-field-guide="violet"]) [data-testid^="fg-tool-"] svg{color:#173F78;stroke:#173F78}
+html:is([data-field-guide="night"],[data-field-guide="violet"]) [data-testid="fg-history-summary"]{border:1px solid var(--fg-line)}
+html:is([data-field-guide="night"],[data-field-guide="violet"]) [data-testid="fg-optional-urge"] button:focus-visible{outline-color:#1b3147!important}
+html:is([data-field-guide="night"],[data-field-guide="violet"]) [data-testid^="fg-optional-"]{--fg-ink:#192e46;--fg-muted:#364e65;--fg-accent:#173f78;--fg-paper:#fff;--fg-line:#829cba;--fg-error:#922637}
+[data-testid="fg-today-checkin"]{--fg-paper:#fbfcff;--fg-accent:#23376f;--fg-line:#9daede}
+@media (max-width:359px){[data-testid="fg-guide-hero"]{padding-inline:14px!important}[data-testid^="fg-tool-"]{padding-inline:14px!important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important}}
+html:is([data-field-guide="night"],[data-field-guide="violet"]) [data-testid^="fg-tool-"] svg *{stroke:#173F78!important}
+html:is([data-field-guide="night"],[data-field-guide="violet"]) [data-testid="fg-tool-urgent-help"] svg *{stroke:#922637!important}
+[data-testid="fg-history"] [role="link"] > div{color:var(--fg-accent)!important}
+html:is([data-field-guide="night"],[data-field-guide="violet"]) [data-testid="daily-trends"]{background:#f8fbff!important;border-radius:12px}
+@media (max-width:460px){[data-testid^="fg-tool-"] [role="heading"]{font-size:23px!important;line-height:28px!important}}
+[data-fg-open-block]{background:var(--fg-paper)!important;border-color:var(--fg-line)!important}
+[data-fg-open-block="ice"]{background:var(--fg-ice)!important}
+[data-fg-open-block="mint"]{background:var(--fg-mint)!important}
+[data-fg-open-block="violet"]{background:var(--fg-violet)!important}
+
+/* Local preview accents for the reading library. */
+
+
+/* Web preview only: two small value steps preserve the existing hue and layout.
+   Welcome, all onboarding steps and Tracker are deliberately outside this treatment. */
+html[data-field-shade="deeper"] body {
+  background: color-mix(in srgb, var(--fg-canvas) 88%, #000);
+}
+html[data-field-shade="deeper"] #root {
+  filter: brightness(.88);
+}
+
+/* Preserve actual white on the New You choices while keeping a shaded page canvas. */
+html[data-field-shade="white-choices"] body {
+  --fg-canvas: #d7e2ee;
+  background: var(--fg-canvas);
+}
+html[data-field-guide="night"][data-field-shade="white-choices"] body { --fg-canvas: #101e2e; }
+html[data-field-guide="violet"][data-field-shade="white-choices"] body { --fg-canvas: #221936; }
+
+/* These light cards use dark local ink in every preview palette. */
+[data-testid="fg-today-pledge"],[data-testid="fg-progress-savings"]{--fg-ink:#192e46;--fg-muted:#364e65;--fg-paper:#fff;--fg-accent:#174B52;--fg-line:#83AFA9}
+
+/* The landing panel matches the Urgent help Tools card. Keep exercise colors unchanged. */
+html[data-field-route="/crisis-mode"]:has([data-testid="fg-urgent-landing"]) #root { filter: none; }
+
+/* Tint the Settings canvas, not its neutral cards, and keep the warning legible. */
+:root { --fg-settings-canvas: #dcebf6; }
+html[data-field-guide="original"] { --fg-settings-canvas: #e5f2fd; }
+html[data-field-guide="night"] { --fg-settings-canvas: #b7cede; }
+html[data-field-guide="violet"] { --fg-settings-canvas: #d8cdeb; }
+html[data-field-route="/settings"] #root { filter: none; }
+
+/* Give progress panels a clear edge against their canvas without bleaching selected filters. */
+:is([data-testid="fg-milestones-upcoming"],[data-testid="fg-milestones-recent"],[data-testid="fg-check-in-recap"],[data-testid="fg-history-period"],[data-testid="fg-history-trends-card"],[data-testid="fg-history-entry"]){
+  --fg-paper: color-mix(in srgb, var(--fg-canvas), white 66%);
+  --fg-ice: color-mix(in srgb, #cee4f1, white 48%);
+  --fg-mint: color-mix(in srgb, #ccece7, white 48%);
+  --fg-violet: color-mix(in srgb, #e1d8f4, white 50%);
+  --fg-plot: color-mix(in srgb, #e8edf7, white 57%);
+  --fg-ink:#192e46;--fg-muted:#364e65;--fg-accent:#173f78;--fg-line:#aabed2;
+}
+html:is([data-field-guide="night"],[data-field-guide="violet"]) :is([data-testid="fg-history-trends-card"],[data-testid="fg-history-entry"]){--fg-paper:#f3f7fc}
+[data-testid="fg-history-trends-card"] [aria-pressed="true"]:not([data-testid^="fg-history-range-"]){background:#dce4f5}
+[data-testid="fg-journal"] :is([data-testid="journal-title"],[data-testid="journal-content"]){background-color:#fff!important;color:#192e46!important}
+[data-testid="fg-journal"] :is([data-testid="journal-title"],[data-testid="journal-content"])::placeholder{color:#53657a!important}
+html[data-field-route="/today"] #root,
+html[data-field-route="/check-in-recap"] #root,
+html[data-field-route="/check-in-history"] #root,
+html[data-field-route="/recovery-guide"] #root:has(:is([data-testid="fg-show-all-milestones"], [data-testid="fg-milestone-reading"])){filter:none}
+
+/* Leave exact white surfaces and scoped Support shades unchanged in the preview. */
+html[data-field-route="/support"] #root,
+html[data-field-guide-screen="ongoing"] #root,
+html[data-field-guide-screen="read:blog/recovery-journal-prompts-that-help"] #root { filter:none; }
+
+/* Scoped shades keep the existing button behavior and selected states. */
+html[data-field-route="/relapse-recovery"] #root,
+html[data-field-route="/settings-action"]:has([data-testid="fg-premium-preview"]) #root {filter:none}
+[data-testid="fg-other-milestones"] [data-fg-open-block] {
+  --fg-paper:color-mix(in srgb,var(--fg-canvas),white 91%);
+  --fg-ink:#192e46;--fg-muted:#364e65;--fg-line:#b5c7d9;
+}
+html:is([data-field-guide="night"],[data-field-guide="violet"]) [data-testid="fg-other-milestones"] [data-fg-open-block] {
+  --fg-paper:color-mix(in srgb,var(--fg-canvas),white 18%);
+  --fg-ink:#fbf7ff;--fg-muted:#e5eaf8;--fg-line:#8193ae;
+}
+[data-testid^="fg-history-range-"][aria-pressed="true"] {
+  box-shadow:inset 0 0 0 1px #547c65;
+}
+[data-testid="fg-premium-preview"] {
+  --fg-violet:color-mix(in srgb,#e1d8f4,white 34%);--fg-ink:#252044;--fg-muted:#494563;--fg-line:#bab0d6;
+}
+:is([data-testid="fg-premium-apple"],[data-testid="fg-premium-google"],[data-testid="fg-premium-back"]){
+  background-color:#fcfbff!important;border-color:#ad9fcb!important;
+}
+:is([data-testid="fg-premium-apple"],[data-testid="fg-premium-google"])[aria-pressed="true"]{
+  background-color:#f6f0ff!important;border-color:#7c6aaf!important;box-shadow:inset 0 0 0 1px #7c6aaf;
+}
+[data-testid="fg-premium-store"]{background-color:#dbe9fb!important;border-color:#8ba8ce!important}
+:is([data-testid="fg-premium-apple"],[data-testid="fg-premium-google"],[data-testid="fg-premium-store"],[data-testid="fg-premium-back"]) [dir="auto"]{color:#33305e!important}
+/* The Support conversation uses a white writing field. */
+html[data-field-guide-screen="ask-support"] [data-testid="fg-note"] { background:#fff!important;color:#193047!important; }
+html[data-field-guide-screen="ask-support"] [data-testid="fg-note"]::placeholder { color:#455a71!important; }
+
+html[data-field-guide-screen="glossary"],html[data-field-guide-screen="read:glossary"] { color-scheme:light; }
+html:is([data-field-guide-screen="glossary"],[data-field-guide-screen="read:glossary"]) [aria-pressed="true"] { box-shadow:inset 0 0 0 1px #577a96; }
+
+[data-testid="fg-preview-sample-label"]{color:var(--fg-main-tab-ink)!important}
+
+html body [data-testid="fg-new-you-action"] textarea,html body [data-testid="fg-new-you-action"] textarea::placeholder{color:#000!important;opacity:1}
+
+html body [data-testid="fg-new-you-action"] [data-testid="fg-note"]{background:#FFFFFF!important;color:#000000!important} html body [data-testid="fg-new-you-action"] [data-testid="fg-note"]::placeholder{color:#000000!important;opacity:1}

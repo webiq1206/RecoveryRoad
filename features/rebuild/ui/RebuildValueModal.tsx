@@ -79,7 +79,7 @@ export function RebuildValueModal(props: {
                   onPress={() => setNewValueImportance(n)}
                   activeOpacity={0.7}
                 >
-                  <Star size={16} color={newValueImportance >= n ? Colors.accentWarm : Colors.textMuted} />
+                  <Star size={16} color={newValueImportance >= n ? Colors.primary : Colors.textMuted} />
                 </TouchableOpacity>
               ))}
             </View>

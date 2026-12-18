@@ -54,7 +54,7 @@ export function ComprehensiveStabilityExplainerContent() {
         <View style={styles.spacer} />
         <Text style={styles.subHeading}>How it's calculated</Text>
         <Text style={styles.bodyText}>
-          Each daily check-in generates a stability score based on your reported mood, craving level, stress, sleep
+          Each daily check-in records your reported mood, craving level, stress, sleep
           quality, and environment safety. For each calendar day, we average any check-ins you completed, then your
           Comprehensive Stability is the literal average of the last 7 days that have data.
         </Text>

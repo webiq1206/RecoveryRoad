@@ -1,10 +1,12 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { View, Text, StyleSheet, Pressable, Animated } from 'react-native';
+import { View, Text, StyleSheet, Pressable, Animated, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { ShieldAlert, Phone, MessageCircle, Heart, ArrowLeft, Check } from 'lucide-react-native';
 import Colors from '../constants/colors';
+import { reviewPalette as palette } from '../constants/reviewPalette';
+import { CrisisBackdrop } from '../features/crisis/ui/CrisisBackdrop';
 
 const TOTAL_SECONDS = 90;
 
@@ -55,8 +57,9 @@ export default function EmergencyScreen() {
   });
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 24 }]}>
+    <ScrollView style={styles.container} contentContainerStyle={[styles.page, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 24 }]}>
       <View style={styles.headerRow}>
+        <CrisisBackdrop />
         <Pressable
           onPress={handleBackToToday}
           style={({ pressed }) => [
@@ -75,8 +78,21 @@ export default function EmergencyScreen() {
         </View>
       </View>
 
+        <View style={styles.resourcesBox}>
+          <Text style={styles.resourcesTitle}>Crisis resources</Text>
+          <Text style={styles.resourcesText}>
+            • 988 Suicide & Crisis Lifeline (US){'\n'}
+            • Local emergency services in your area{'\n'}
+            • A trusted friend, family member, sponsor, or support person
+          </Text>
+          <Text style={styles.resourcesNote}>
+            If you’re in immediate danger or thinking about harming yourself, please reach out to emergency services or a crisis line right now.
+          </Text>
+        </View>
+
       {/* Breathing timer */}
       <View style={styles.card}>
+        <CrisisBackdrop tone="blue" />
         <View style={styles.cardHeaderRow}>
           <View style={styles.iconCircle}>
             <Heart size={18} color={Colors.primary} />
@@ -100,9 +116,10 @@ export default function EmergencyScreen() {
 
       {/* Grounding steps */}
       <View style={styles.card}>
+        <CrisisBackdrop tone="violet" />
         <View style={styles.cardHeaderRow}>
           <View style={styles.iconCircle}>
-            <ShieldAlert size={18} color="#FFC107" />
+            <ShieldAlert size={18} color={palette.purple} />
           </View>
           <Text style={styles.cardTitle}>Grounding steps</Text>
         </View>
@@ -126,6 +143,7 @@ export default function EmergencyScreen() {
 
       {/* Trusted contact + resources */}
       <View style={styles.card}>
+        <CrisisBackdrop tone="teal" />
         <Text style={styles.cardTitle}>Reach toward support</Text>
         <Text style={styles.cardBody}>
           You are not a burden. If you can, let someone know you’re having a hard moment.
@@ -154,17 +172,7 @@ export default function EmergencyScreen() {
           </Pressable>
         </View>
 
-        <View style={styles.resourcesBox}>
-          <Text style={styles.resourcesTitle}>Crisis resources</Text>
-          <Text style={styles.resourcesText}>
-            • 988 Suicide & Crisis Lifeline (US){'\n'}
-            • Local emergency services in your area{'\n'}
-            • A trusted friend, family member, sponsor, or support person
-          </Text>
-          <Text style={styles.resourcesNote}>
-            If you’re in immediate danger or thinking about harming yourself, please reach out to emergency services or a crisis line right now.
-          </Text>
-        </View>
+
       </View>
 
       <Pressable
@@ -176,7 +184,7 @@ export default function EmergencyScreen() {
       >
         <Text style={styles.backToTodayText}>Return to Today screen</Text>
       </Pressable>
-    </View>
+    </ScrollView>
   );
 }
 
@@ -206,19 +214,27 @@ function GroundingStep({ title, description }: { title: string; description: str
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.background,
-    paddingHorizontal: 20,
+    backgroundColor: palette.canvas,
+  },
+  page: {
+    width: '100%',
+    maxWidth: 460,
+    alignSelf: 'center',
+    paddingHorizontal: 16,
   },
   headerRow: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
-    marginBottom: 18,
+    alignItems: 'center',
+    overflow: 'hidden',
+    borderRadius: 24,
+    padding: 13,
+    marginBottom: 13,
     gap: 12,
   },
   backButton: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: Colors.cardBackground,
@@ -227,19 +243,22 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   headline: {
-    fontSize: 22,
+    fontSize: 26,
+    textAlign: 'center',
     fontWeight: '700' as const,
     color: Colors.text,
     marginBottom: 4,
   },
   subheadline: {
-    fontSize: 13,
-    color: Colors.textSecondary,
+    fontSize: 14,
+    color: palette.secondary,
+    textAlign: 'center',
     lineHeight: 20,
   },
   card: {
-    backgroundColor: Colors.cardBackground,
-    borderRadius: 20,
+    backgroundColor: palette.paper,
+    overflow: 'hidden',
+    borderRadius: 24,
     padding: 16,
     marginBottom: 14,
     borderWidth: 1,
@@ -248,6 +267,7 @@ const styles = StyleSheet.create({
   cardHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     marginBottom: 8,
     gap: 8,
   },
@@ -260,14 +280,16 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surface,
   },
   cardTitle: {
-    fontSize: 15,
-    fontWeight: '600' as const,
-    color: Colors.text,
+    fontSize: 18,
+    fontWeight: '700' as const,
+    textAlign: 'center',
+    color: palette.ink,
   },
   cardBody: {
-    fontSize: 13,
-    color: Colors.textSecondary,
-    lineHeight: 19,
+    fontSize: 14,
+    color: palette.secondary,
+    textAlign: 'center',
+    lineHeight: 20,
     marginBottom: 10,
   },
   timerCircle: {
@@ -276,7 +298,8 @@ const styles = StyleSheet.create({
     height: 140,
     borderRadius: 70,
     borderWidth: 2,
-    borderColor: Colors.primary,
+    backgroundColor: palette.paper,
+    borderColor: palette.green,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 12,
@@ -338,8 +361,8 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   trustedRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'column',
+    alignItems: 'stretch',
     gap: 10,
     marginTop: 8,
     marginBottom: 10,
@@ -376,9 +399,9 @@ const styles = StyleSheet.create({
   },
   resourcesBox: {
     marginTop: 6,
-    padding: 10,
+    padding: 12,
     borderRadius: 12,
-    backgroundColor: Colors.surface,
+    backgroundColor: '#D6F0E4',
   },
   resourcesTitle: {
     fontSize: 13,

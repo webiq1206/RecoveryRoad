@@ -1,3 +1,5 @@
+import { useUser } from '../core/domains/useUser';
+import { formatRecoveryDate } from '../utils/recoveryDateFormat';
 import React, { useState, useCallback, useMemo, useRef, useEffect } from 'react';
 import {
   View,
@@ -22,6 +24,10 @@ import Colors from '../constants/colors';
 import { useWorkbook } from '../core/domains/useWorkbook';
 import { useWorkbookStore } from '../features/workbook/state/useWorkbookStore';
 import { WORKBOOK_SECTIONS } from '../constants/workbook';
+import { canOpenWorkbookExercise } from '../constants/workbookAccess';
+import { fieldGuideToolTones } from '../constants/fieldGuideToolTones';
+import { GuideScreen } from '../components/FieldGuideUI';
+import { PreviewButton, previewStyles as ui } from '../components/PreviewRecoveryUI';
 import { WorkbookQuestion } from '../types';
 
 const TYPE_ICONS: Record<string, React.ComponentType<{ size: number; color: string }>> = {
@@ -45,37 +51,21 @@ const TYPE_LABELS: Record<string, string> = {
   exercise: 'Exercise',
 };
 
-/** Exercises 1–3 (indices 0–2) are free; 4–25 require Paid Premium (`deep_exercises`). */
-const FREE_EXERCISE_COUNT = 3;
-
 function WorkbookPremiumGate() {
   const router = useRouter();
-  const { openPremiumPaywall, isPremium } = useOpenPremiumPaywall();
-  const openedRef = useRef(false);
-
-  useEffect(() => {
-    if (isPremium) return;
-    if (openedRef.current) return;
-    openedRef.current = true;
-    void (async () => {
-      const purchased = await openPremiumPaywall();
-      if (!purchased) {
-        router.back();
-      }
-    })();
-  }, [isPremium, openPremiumPaywall, router]);
-
-  return (
-    <View style={styles.container}>
-      <Stack.Screen options={{ title: 'Premium' }} />
-      <View style={styles.premiumGateLoading}>
-        <ActivityIndicator size="large" color={Colors.primary} />
-      </View>
-    </View>
-  );
+  const { openPremiumPaywall } = useOpenPremiumPaywall();
+  return <GuideScreen toolTone="workbook" title="Premium exercise" kicker="EXTENDED WORKBOOK">
+    <Text style={ui.text}>The first exercise is free. This exercise is available with Premium.</Text>
+    <PreviewButton label="Upgrade to Premium" onPress={() => {
+      if (Platform.OS === 'web') router.push({ pathname: '/settings-action', params: { action: 'upgrade' } });
+      else void openPremiumPaywall();
+    }}/>
+    <PreviewButton quiet label="Back to Extended Workbook" onPress={() => router.canGoBack() ? router.back() : router.replace('/preview-guided-exercises')}/>
+  </GuideScreen>;
 }
 
 export default function WorkbookSectionScreen() {
+  const { profile } = useUser();
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const section = WORKBOOK_SECTIONS.find(s => s.id === id);
@@ -150,7 +140,7 @@ export default function WorkbookSectionScreen() {
     );
   }
 
-  if (sectionIndex >= FREE_EXERCISE_COUNT && !hasPremium) {
+  if (!canOpenWorkbookExercise(sectionIndex, hasPremium)) {
     return <WorkbookPremiumGate />;
   }
 
@@ -223,7 +213,7 @@ export default function WorkbookSectionScreen() {
             />
             {existing && (
               <Text style={styles.savedDate}>
-                Last saved: {new Date(existing.completedAt).toLocaleDateString()}
+                Last saved: {formatRecoveryDate(existing.completedAt, profile.dateFormat)}
               </Text>
             )}
           </View>
@@ -242,6 +232,8 @@ export default function WorkbookSectionScreen() {
         <Stack.Screen options={{ title: section.title }} />
         <ScreenScrollView
           ref={scrollRef}
+          testID="fg-workbook-section"
+          style={{backgroundColor:fieldGuideToolTones.workbook.page}}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           contentContainerStyle={[styles.listContent, { paddingBottom: 40 + insets.bottom }]}
@@ -268,7 +260,7 @@ export default function WorkbookSectionScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.background,
+    backgroundColor: fieldGuideToolTones.workbook.page,
   },
   premiumGateLoading: {
     flex: 1,

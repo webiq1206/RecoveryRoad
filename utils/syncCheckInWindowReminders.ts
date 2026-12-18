@@ -102,7 +102,7 @@ function collectAnchorFireTimes(dateKey: string, period: CheckInTimeOfDay, now: 
   );
 }
 
-async function cancelScheduledCheckInWindowReminders(): Promise<void> {
+export async function cancelScheduledCheckInWindowReminders(): Promise<void> {
   if (Platform.OS === 'web') return;
   try {
     const pending = await Notifications.getAllScheduledNotificationsAsync();

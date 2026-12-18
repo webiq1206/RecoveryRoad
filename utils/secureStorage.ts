@@ -126,13 +126,14 @@ export async function secureGet(key: string): Promise<string | null> {
   }
 }
 
-export async function secureDelete(key: string): Promise<void> {
+export async function secureDelete(key: string, throwOnError = false): Promise<void> {
   try {
     await AsyncStorage.removeItem(SECURE_PREFIX + key);
     await AsyncStorage.removeItem(key);
     console.log('[SecureStorage] Deleted data for key:', key);
   } catch (error) {
     console.log('[SecureStorage] secureDelete error:', error);
+    if (throwOnError) throw error;
   }
 }
 

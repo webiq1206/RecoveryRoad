@@ -27,7 +27,7 @@ const baseUsePledgesStore = create<PledgesState>()(
       if (get().hasHydrated) return;
       set({ isLoading: true });
       const pledges = await loadStorageItem<Pledge[]>(STORAGE_KEYS.PLEDGES, []);
-      set({ pledges, isLoading: false, hasHydrated: true });
+      if (!get().hasHydrated) set({ pledges, isLoading: false, hasHydrated: true });
     },
 
     reset: () => {
@@ -35,6 +35,7 @@ const baseUsePledgesStore = create<PledgesState>()(
     },
 
     addPledge: (pledge) => {
+      if (!get().hasHydrated || get().pledges.some(item => item.date === pledge.date)) return;
       const updated = [pledge, ...get().pledges];
       set({ pledges: updated });
       void saveStorageItem(STORAGE_KEYS.PLEDGES, updated);

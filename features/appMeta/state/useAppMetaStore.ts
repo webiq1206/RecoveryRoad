@@ -1,3 +1,4 @@
+import { clearMyWhy } from '../../../stores/useMyWhyStore';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import { useEffect, useMemo } from 'react';
@@ -56,6 +57,7 @@ const baseUseAppMetaStore = create<AppMetaState>()(
     resetAllData: async () => {
       const keys = getAllAccountDeletionAsyncStorageKeys();
       await AsyncStorage.multiRemove(keys);
+      await clearMyWhy();
       await Promise.all(SECURE_ACCOUNT_DATA_KEYS.map((k) => secureDelete(k)));
       try {
         await removePIN();

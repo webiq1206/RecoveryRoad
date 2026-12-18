@@ -1,3 +1,4 @@
+import { fieldGuideToolTones } from '../constants/fieldGuideToolTones';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
   View,
@@ -8,6 +9,7 @@ import {
   Platform,
   Alert,
 } from 'react-native';
+import { PreviewButton } from '../components/PreviewRecoveryUI';
 import { ScreenScrollView } from '../components/ScreenScrollView';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,7 +21,6 @@ import { mergeTrustedAndEmergencyContacts } from '../utils/mergeEmergencyContact
 import { useRelapse } from '../core/domains/useRelapse';
 import { generateCrisisSupportMessage } from '../constants/companion';
 import { getToolsForContext } from '../features/tools/registry';
-import type { ToolId } from '../features/tools/types';
 import { useHydrateToolUsageStore, useToolUsageStore } from '../features/tools/state/useToolUsageStore';
 import { CrisisLandingStep } from '../features/crisis/ui/CrisisLandingStep';
 import { CrisisBreathingStep } from '../features/crisis/ui/CrisisBreathingStep';
@@ -28,20 +29,20 @@ import { CrisisUrgeTimerStep } from '../features/crisis/ui/CrisisUrgeTimerStep';
 import { CrisisResetStep } from '../features/crisis/ui/CrisisResetStep';
 import { CrisisConnectStep } from '../features/crisis/ui/CrisisConnectStep';
 import { CrisisProgressRow } from '../features/crisis/ui/CrisisProgressRow';
-import { CrisisStepNav } from '../features/crisis/ui/CrisisStepNav';
+import { CrisisFocusStep } from '../features/crisis/ui/CrisisFocusStep';
+import { CrisisStepNav, type CrisisExerciseId } from '../features/crisis/ui/CrisisStepNav';
 import { CrisisCompanionBar } from '../features/crisis/ui/CrisisCompanionBar';
-import { CrisisRelapsePlanCta } from '../features/crisis/ui/CrisisRelapsePlanCta';
 import { crisisStyles, CRISIS_COLORS } from '../features/crisis/ui/styles';
 import { CrisisStateActions, type CrisisStateId } from '../features/crisis/ui/CrisisStateActions';
 import { CRISIS_BREATH_MAX_CYCLES, GROUNDING_STEPS, RESET_PROMPTS } from '../features/crisis/ui/constants';
 
-type CrisisStep = 'landing' | ToolId;
+type CrisisStep = 'landing' | CrisisExerciseId;
 
 const CRISIS_TOOL_IDS = getToolsForContext('crisis')
   .filter((t) => !t.excludeFromCrisisStepFlow)
   .map((t) => t.id);
 
-const STEPS: CrisisStep[] = ['landing', ...CRISIS_TOOL_IDS];
+const STEPS: CrisisStep[] = ['landing', ...CRISIS_TOOL_IDS.flatMap<CrisisExerciseId>(id=>id==='reset'?[id,'focus']:[id])];
 
 export default function CrisisModeScreen() {
   const insets = useSafeAreaInsets();
@@ -60,7 +61,7 @@ export default function CrisisModeScreen() {
   const [breathPhase, setBreathPhase] = useState<'in' | 'hold' | 'out'>('in');
   const [breathCount, setBreathCount] = useState(0);
   const [breathingComplete, setBreathingComplete] = useState(false);
-  const companionMessage = generateCrisisSupportMessage(currentStep, breathCount);
+  const companionMessage = currentStep === 'focus' ? 'Go at your own pace. It’s okay to notice just one thing.' : generateCrisisSupportMessage(currentStep, breathCount);
   const companionFade = useRef(new Animated.Value(0)).current;
   const [breathTimer, setBreathTimer] = useState(4);
   const [groundingIndex, setGroundingIndex] = useState(0);
@@ -209,7 +210,7 @@ export default function CrisisModeScreen() {
   const goToStep = useCallback((step: CrisisStep) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setCurrentStep(step);
-    if (step !== 'landing') {
+    if (step !== 'landing' && step !== 'focus') {
       logToolUsage({ toolId: step, context: 'crisis', action: 'opened' });
     }
   }, [logToolUsage]);
@@ -223,7 +224,8 @@ export default function CrisisModeScreen() {
 
   const handleClose = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    router.back();
+    if (router.canGoBack()) router.back();
+    else router.replace('/journal');
   }, [router]);
 
   const handleCallContact = useCallback((phone: string) => {
@@ -282,63 +284,69 @@ export default function CrisisModeScreen() {
     }
   }, [resetIndex, goNext]);
 
+  const companion = <CrisisCompanionBar inStep companionFade={companionFade} message={companionMessage} />;
+  const landingCompanion = <CrisisCompanionBar companionFade={fadeAnim} message="Take this one step at a time. You can start with one slow breath." />;
+
   const stepIndex = STEPS.indexOf(currentStep);
-  const toolSteps = STEPS.slice(1) as ToolId[];
+  const toolSteps = STEPS.slice(1) as CrisisExerciseId[];
 
   const renderStep = () => {
-    const breathColor = breathPhase === 'out' ? CRISIS_COLORS.BREATHE_OUT : CRISIS_COLORS.BREATHE_IN;
     switch (currentStep) {
       case 'landing':
         return (
           <>
             <ScreenScrollView
               style={{ flex: 1, width: '100%' }}
-              contentContainerStyle={{
-                paddingBottom: insets.bottom + 24,
-                paddingHorizontal: 20,
-              }}
+              contentContainerStyle={crisisStyles.landingScrollContent}
               showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
             >
-              <CrisisLandingStep
+              <CrisisLandingStep companion={landingCompanion}
                 fadeAnim={fadeAnim}
                 landingPulse={landingPulse}
                 onCall988={() => handleCallContact('988')}
               />
+              <View testID="fg-crisis-actions" style={{width:'100%',maxWidth:420,gap:7,alignSelf:'center'}}>
+                <PreviewButton quiet label="Text 988 (U.S.)" onPress={()=>void Linking.openURL('sms:988').catch(()=>Alert.alert('Open Messages to text 988.'))}/>
+                <PreviewButton quiet label="Emergency and other crisis resources" onPress={()=>router.push({pathname:'/recovery-guide',params:{id:'safety'}})}/>
+              </View>
               <CrisisStateActions
                 selectedState={currentState}
                 onSelectState={setCurrentState}
               />
+              <View style={crisisStyles.crisisLandingReadyWrap}>
+                <Pressable
+                  style={({ pressed }) => [crisisStyles.bigButton, pressed && crisisStyles.bigButtonPressed]}
+                  onPress={goNext}
+                  accessibilityRole="button"
+                  testID="crisis-start"
+                >
+                  <Text style={crisisStyles.bigButtonText}>I'm ready</Text>
+                  <ArrowRight size={24} color="#FFFFFF" />
+                </Pressable>
+              </View>
+              <View style={crisisStyles.landingPlanWrap}>
+                <PreviewButton quiet label="Find ongoing support" onPress={()=>router.push({pathname:'/recovery-guide',params:{id:'ongoing'}})}/>
+              </View>
             </ScreenScrollView>
-            <View style={crisisStyles.crisisLandingReadyWrap}>
-              <Pressable
-                style={({ pressed }) => [crisisStyles.bigButton, pressed && crisisStyles.bigButtonPressed]}
-                onPress={goNext}
-                testID="crisis-start"
-              >
-                <Text style={crisisStyles.bigButtonText}>I'm ready</Text>
-                <ArrowRight size={24} color="#FFFFFF" />
-              </Pressable>
-            </View>
           </>
         );
       case 'breathing':
         return (
-          <CrisisBreathingStep
+          <CrisisBreathingStep companion={companion}
             fadeAnim={fadeAnim}
             slideAnim={slideAnim}
             breathPhase={breathPhase}
             breathTimer={breathTimer}
             breathCount={breathCount}
             breathCircleAnim={breathCircleAnim}
-            breathColor={breathColor}
             breathingComplete={breathingComplete}
             onContinue={goNext}
           />
         );
       case 'grounding':
         return (
-          <CrisisGroundingStep
+          <CrisisGroundingStep companion={companion}
             fadeAnim={fadeAnim}
             slideAnim={slideAnim}
             groundingIndex={groundingIndex}
@@ -349,7 +357,7 @@ export default function CrisisModeScreen() {
         );
       case 'urge-timer':
         return (
-          <CrisisUrgeTimerStep
+          <CrisisUrgeTimerStep companion={companion}
             fadeAnim={fadeAnim}
             slideAnim={slideAnim}
             pulseAnim={pulseAnim}
@@ -367,10 +375,12 @@ export default function CrisisModeScreen() {
           />
         );
       case 'reset':
-        return <CrisisResetStep fadeAnim={fadeAnim} slideAnim={slideAnim} resetIndex={resetIndex} onNext={handleNextReset} />;
+        return <CrisisResetStep companion={companion} fadeAnim={fadeAnim} slideAnim={slideAnim} resetIndex={resetIndex} onNext={handleNextReset} />;
+      case 'focus':
+        return <CrisisFocusStep companion={companion} onContinue={goNext}/>;
       case 'connect':
         return (
-          <CrisisConnectStep
+          <CrisisConnectStep companion={companion}
             emergencyContacts={contactsForCrisis}
             onCallContact={handleCallContact}
             onTextContact={handleSMSContact}
@@ -382,7 +392,7 @@ export default function CrisisModeScreen() {
   };
 
   return (
-    <View style={[crisisStyles.container, { paddingTop: insets.top + 10, paddingBottom: insets.bottom + 10 }]}>
+    <View style={[crisisStyles.container, currentStep==='landing'&&{backgroundColor:fieldGuideToolTones.urgent.page}, { paddingTop: insets.top + 10, paddingBottom: insets.bottom + 10 }]}>
       <View style={crisisStyles.header}>
         {currentStep !== 'landing' && (
           <CrisisProgressRow total={toolSteps.length} activeIndex={Math.max(stepIndex - 1, 0)} />
@@ -391,6 +401,8 @@ export default function CrisisModeScreen() {
           style={({ pressed }) => [crisisStyles.closeBtn, pressed && { opacity: 0.7 }]}
           onPress={handleClose}
           hitSlop={20}
+          accessibilityRole="button"
+          accessibilityLabel="Close urgent help"
           testID="crisis-close"
         >
           <X size={24} color={CRISIS_COLORS.MUTED} />
@@ -399,26 +411,12 @@ export default function CrisisModeScreen() {
 
       {renderStep()}
 
-      {currentStep !== 'landing' && (
-        <CrisisCompanionBar
-          companionFade={companionFade}
-          message={companionMessage}
-        />
-      )}
-
-      <CrisisRelapsePlanCta
-        onPress={() => {
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-          router.push('/relapse-plan' as any);
-        }}
-      />
-
       {currentStep !== 'landing' && currentStep !== 'connect' && (
         <CrisisStepNav
           steps={toolSteps}
-          currentStep={currentStep as ToolId}
+          currentStep={currentStep}
           stepIndex={stepIndex - 1}
-          onGoToStep={goToStep as (s: ToolId) => void}
+          onGoToStep={goToStep}
         />
       )}
     </View>

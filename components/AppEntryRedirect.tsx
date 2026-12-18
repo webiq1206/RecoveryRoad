@@ -1,64 +1,15 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Redirect } from 'expo-router';
 import { useUser } from '../core/domains/useUser';
 import { useAppStore } from '../stores/useAppStore';
-import { useCheckInsStore, useHydrateCheckInsStore } from '../stores/useCheckInsStore';
-import { getFirstTappableCheckInPeriod } from '../utils/getFirstTappableCheckInPeriod';
 import Colors from '../constants/colors';
 
-/**
- * Root routing: onboarding → Check-in Now (tappable M/A/E) → Today Hub when none.
- */
 export function AppEntryRedirect() {
-  useHydrateCheckInsStore();
-  const { isLoading: userLoading, profile } = useUser();
-  const sliceCheckIns = useCheckInsStore.use.checkIns();
-  const centralDailyCheckIns = useAppStore((s) => s.dailyCheckIns);
+  const { isLoading, profile } = useUser();
   const centralProfile = useAppStore((s) => s.userProfile);
-  const checkInsHydrated = useCheckInsStore.use.hasHydrated();
-
-  const tappablePeriod = useMemo(
-    () => getFirstTappableCheckInPeriod(new Date(), sliceCheckIns, centralDailyCheckIns),
-    [sliceCheckIns, centralDailyCheckIns],
-  );
-
-  const onboarded =
-    (centralProfile?.hasCompletedOnboarding ?? profile.hasCompletedOnboarding) === true;
-
-  if (!checkInsHydrated || userLoading) {
-    return (
-      <View style={styles.boot}>
-        <ActivityIndicator color={Colors.primary} />
-      </View>
-    );
-  }
-
-  if (!onboarded) {
-    return <Redirect href={'/onboarding' as any} />;
-  }
-
-  if (tappablePeriod) {
-    return (
-      <Redirect
-        href={
-          {
-            pathname: '/check-in-now',
-            params: { period: tappablePeriod },
-          } as any
-        }
-      />
-    );
-  }
-
-  return <Redirect href={'/(tabs)/(home)/today-hub' as any} />;
+  if (isLoading) return <View style={styles.boot}><ActivityIndicator color={Colors.primary} /></View>;
+  if (!profile.hasCompletedOnboarding && !centralProfile?.hasCompletedOnboarding) return <Redirect href="/welcome" />;
+  return <Redirect href="/(tabs)/(home)/today-hub" />;
 }
-
-const styles = StyleSheet.create({
-  boot: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: Colors.background,
-  },
-});
+const styles = StyleSheet.create({ boot: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: Colors.background } });

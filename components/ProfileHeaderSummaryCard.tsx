@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, Animated } from 'react-native';
 import { User, EyeOff, Crown } from 'lucide-react-native';
 import Colors from '../constants/colors';
 import { hairline, radius, shadows, spacing } from '../constants/theme';
+import { formatRecoveryDate } from '../utils/recoveryDateFormat';
 import { useUser } from '../core/domains/useUser';
 import { usePledges } from '../core/domains/usePledges';
 import { useJournal } from '../core/domains/useJournal';
@@ -58,11 +59,7 @@ export function ProfileHeaderSummaryCard({
   }, [centeredHeadline, profile.privacyControls?.isAnonymous, profile.name, profile.soberDate]);
 
   const soberDate = new Date(profile.soberDate);
-  const formattedSoberDate = soberDate.toLocaleDateString('en-US', {
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-  });
+  const formattedSoberDate = formatRecoveryDate(profile.soberDate, userProfile.dateFormat) || 'Not set';
 
   const currentStage = profile.recoveryProfile?.recoveryStage ?? 'crisis';
   const stageConfig = STAGE_CONFIG[currentStage];
@@ -98,10 +95,10 @@ export function ProfileHeaderSummaryCard({
               )}
             </View>
           ) : null}
-          <Text style={styles.soberSince}>Sober since {formattedSoberDate}</Text>
+          <Text style={styles.soberSince}>{Number.isNaN(soberDate.getTime()) ? 'Start date not set' : `Sober since ${formattedSoberDate}`}</Text>
           <View style={styles.quickStats}>
             <View style={styles.quickStat}>
-              <Text style={styles.quickStatValue}>{daysSober}</Text>
+              <Text style={styles.quickStatValue}>{Number.isNaN(soberDate.getTime()) ? '—' : daysSober}</Text>
               <Text style={styles.quickStatLabel} numberOfLines={2}>
                 {'Days\nsober'}
               </Text>

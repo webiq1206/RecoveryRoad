@@ -21,8 +21,8 @@ export const radius = {
 } as const;
 
 /** Soft separators — avoids harsh 1px solid lines. */
-export const hairline = 'rgba(255,255,255,0.07)';
-export const hairlineStrong = 'rgba(255,255,255,0.1)';
+export const hairline = 'rgba(35,53,47,0.10)';
+export const hairlineStrong = 'rgba(35,53,47,0.16)';
 
 export const shadows = {
   card: Platform.select({
@@ -123,10 +123,10 @@ export const defaultStackScreenOptions = {
   animationDuration: stackAnimationDuration,
 };
 
-/** Recovery paths stack uses a darker chrome. */
+/** Recovery paths use softly tinted light chrome. */
 export const recoveryPathsChrome = {
-  background: '#0b0d0f',
-  text: '#F2F3F5',
+  background: Colors.background,
+  text: Colors.text,
 };
 
 export const recoveryPathsStackScreenOptions = {
@@ -140,7 +140,7 @@ export const recoveryPathsStackScreenOptions = {
   headerStyle: {
     backgroundColor: recoveryPathsChrome.background,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: 'rgba(255,255,255,0.08)',
+    borderBottomColor: hairline,
   },
   contentStyle: { backgroundColor: recoveryPathsChrome.background },
   animation: stackAnimation,

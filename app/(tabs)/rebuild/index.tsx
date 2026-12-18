@@ -11,7 +11,6 @@ import {
 } from 'react-native';
 import { ScreenScrollView } from '../../../components/ScreenScrollView';
 import { Stack, useRouter as useRebuildRouter, useLocalSearchParams } from 'expo-router';
-import { runAfterInteractions } from '../../../utils/runAfterInteractions';
 import { Pressable } from 'react-native';
 import {
   Hammer,
@@ -55,7 +54,9 @@ import { useCheckin } from '../../../core/domains/useCheckin';
 import { useRebuild } from '../../../core/domains/useRebuild';
 import { useSubscription } from '../../../providers/SubscriptionProvider';
 import { useOpenPremiumPaywall } from '../../../hooks/useOpenPremiumPaywall';
-import Colors from '../../../constants/colors';
+import baseColors from '../../../constants/colors';
+import { ToolPageHeading } from '../../../components/FieldGuideUI';
+import { fieldGuideToolTones, newYouAccent, newYouChildPage } from '../../../constants/fieldGuideToolTones';
 import {
   getRecoveryStage,
   getRiskLevel,
@@ -88,13 +89,20 @@ import { RebuildRoutineSection } from '../../../features/rebuild/ui/sections/Reb
 import { RebuildGoalsSection } from '../../../features/rebuild/ui/sections/RebuildGoalsSection';
 import { RebuildConfidenceSection } from '../../../features/rebuild/ui/sections/RebuildConfidenceSection';
 import { RebuildProgramWelcome } from '../../../features/rebuild/ui/sections/RebuildProgramWelcome';
-import { TabHeaderActions } from '../../../components/TabHeaderActions';
+import { reviewPalette as palette } from '../../../constants/reviewPalette';
 import { getLocalDateKey } from '../../../utils/checkInDate';
 import {
   getIdentityProgramEffectiveWeek,
   getIdentityProgramStoredWeek,
 } from '../../../features/rebuild/utils/identityProgramWeek';
 
+const newYouTones = fieldGuideToolTones.newYou;
+const Colors = {
+  ...baseColors,
+  background:newYouChildPage, cardBackground:'#FFFFFF',
+  cardBackgroundLight:newYouTones.card, surface:newYouTones.page,
+  primary:newYouAccent, primaryDark:'#18464F', border:newYouTones.border, borderLight:'#B4D3D5',
+};
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 type ActiveSection = 'program' | 'habits' | 'routine' | 'goals' | 'confidence';
@@ -104,32 +112,32 @@ type GoalCategory = PurposeGoal['category'];
 
 const HABIT_CATEGORIES: { key: HabitCategory; label: string; icon: React.ReactNode }[] = [
   { key: 'physical', label: 'Physical', icon: <Zap size={16} color={Colors.primary} /> },
-  { key: 'mental', label: 'Mental', icon: <Brain size={16} color="#7C9AF2" /> },
-  { key: 'social', label: 'Social', icon: <Users size={16} color="#F2A07C" /> },
-  { key: 'creative', label: 'Creative', icon: <Palette size={16} color="#D47CF2" /> },
-  { key: 'spiritual', label: 'Spiritual', icon: <Leaf size={16} color="#7CF2B5" /> },
+  { key: 'mental', label: 'Mental', icon: <Brain size={16} color="#465DB1" /> },
+  { key: 'social', label: 'Social', icon: <Users size={16} color="#437D8C" /> },
+  { key: 'creative', label: 'Creative', icon: <Palette size={16} color="#7454AD" /> },
+  { key: 'spiritual', label: 'Spiritual', icon: <Leaf size={16} color="#14695E" /> },
 ];
 
 const GOAL_CATEGORIES: { key: GoalCategory; label: string; icon: React.ReactNode }[] = [
-  { key: 'career', label: 'Career', icon: <Briefcase size={16} color={Colors.accentWarm} /> },
+  { key: 'career', label: 'Career', icon: <Briefcase size={16} color={Colors.primary} /> },
   { key: 'health', label: 'Health', icon: <Heart size={16} color={Colors.danger} /> },
-  { key: 'relationships', label: 'Relationships', icon: <Users size={16} color="#F2A07C" /> },
-  { key: 'learning', label: 'Learning', icon: <BookOpen size={16} color="#7C9AF2" /> },
+  { key: 'relationships', label: 'Relationships', icon: <Users size={16} color="#437D8C" /> },
+  { key: 'learning', label: 'Learning', icon: <BookOpen size={16} color="#465DB1" /> },
   { key: 'personal', label: 'Personal', icon: <User size={16} color={Colors.primary} /> },
 ];
 
 const TIME_OPTIONS: { key: TimeOfDay; label: string; icon: React.ReactNode }[] = [
-  { key: 'morning', label: 'Morning', icon: <Sunrise size={16} color="#FFD97D" /> },
-  { key: 'afternoon', label: 'Afternoon', icon: <Sun size={16} color="#FFA94D" /> },
-  { key: 'evening', label: 'Evening', icon: <Sunset size={16} color="#C084FC" /> },
-  { key: 'night', label: 'Night', icon: <Moon size={16} color="#7C9AF2" /> },
+  { key: 'morning', label: 'Morning', icon: <Sunrise size={16} color="#2B5C9A" /> },
+  { key: 'afternoon', label: 'Afternoon', icon: <Sun size={16} color="#14695E" /> },
+  { key: 'evening', label: 'Evening', icon: <Sunset size={16} color="#6C4CA6" /> },
+  { key: 'night', label: 'Night', icon: <Moon size={16} color="#465DB1" /> },
 ];
 
 const EXERCISE_TYPE_ICONS: Record<string, React.ReactNode> = {
-  reflection: <Eye size={14} color="#82B1FF" />,
-  writing: <PenLine size={14} color="#B9F6CA" />,
-  action: <Play size={14} color="#FFD180" />,
-  visualization: <Compass size={14} color="#EA80FC" />,
+  reflection: <Eye size={14} color="#315AB2" />,
+  writing: <PenLine size={14} color="#14695E" />,
+  action: <Play size={14} color="#2B5C9A" />,
+  visualization: <Compass size={14} color="#6C4CA6" />,
 };
 
 const IDENTITY_AFFIRMATIONS = [
@@ -172,26 +180,19 @@ export default function RebuildScreen() {
   const fromSetbackParam = Array.isArray(rawFromSetback) ? rawFromSetback[0] : rawFromSetback;
   const showSetbackClose = fromSetbackParam === '1' || fromSetbackParam === 'true';
 
-  /**
-   * From Log a Setback: haptics + back (X), then a second back after navigation settles (matches Accountability).
-   * Otherwise: haptics + replace to Today home.
-   */
   const handleRebuildHeaderClose = useCallback(() => {
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    if (showSetbackClose) {
-      rebuildRouter.back();
-      runAfterInteractions(() => {
-        rebuildRouter.back();
-      });
-      return;
-    }
-    rebuildRouter.replace('/(tabs)/(home)/today-hub' as never);
-  }, [rebuildRouter, showSetbackClose]);
+    if (Platform.OS !== 'web') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (rebuildRouter.canGoBack()) rebuildRouter.back();
+    else rebuildRouter.replace('/(tabs)/journal');
+  }, [rebuildRouter]);
 
   /** Same control as daily check-in close: 36 circle, card bg, muted X. Centered title. */
   const rebuildHeaderScreenOptions = useMemo(
     () => ({
       headerTitleAlign: 'center' as const,
+      headerTitle: () => null,
+      headerStyle: {backgroundColor:Colors.background},
+      headerShadowVisible: false,
       headerBackVisible: false,
       headerLeftContainerStyle: { paddingLeft: 8 },
       headerLeft: () => (
@@ -570,10 +571,10 @@ export default function RebuildScreen() {
 
   const renderGrowthIndicator = () => {
     const categories = [
-      { key: 'self_worth', label: 'Self-Worth', color: '#FF8A80' },
-      { key: 'values', label: 'Values', color: '#82B1FF' },
-      { key: 'purpose', label: 'Purpose', color: '#B9F6CA' },
-      { key: 'life_goals', label: 'Life Goals', color: '#FFD180' },
+      { key: 'self_worth', label: 'Self-Worth', color: '#6C4CA6' },
+      { key: 'values', label: 'Values', color: '#315AB2' },
+      { key: 'purpose', label: 'Purpose', color: '#14695E' },
+      { key: 'life_goals', label: 'Life Goals', color: '#2B5C9A' },
     ];
 
     return (
@@ -646,8 +647,8 @@ export default function RebuildScreen() {
           <View style={styles.valuesCard}>
             <View style={styles.valuesHeader}>
               <Text style={styles.valuesTitle}>My Core Values</Text>
-              <TouchableOpacity onPress={() => setShowValueModal(true)} activeOpacity={0.7}>
-                <Plus size={16} color={Colors.primary} />
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add core value" style={styles.addButton} onPress={() => setShowValueModal(true)} activeOpacity={0.7}>
+                <Plus size={16} color="#FFFFFF" />
               </TouchableOpacity>
             </View>
             <View style={styles.valuesChips}>
@@ -669,9 +670,9 @@ export default function RebuildScreen() {
             onPress={() => setShowValueModal(true)}
             activeOpacity={0.7}
           >
-            <Shield size={16} color="#82B1FF" />
+            <Shield size={16} color="#315AB2" />
             <Text style={styles.addValuesPromptText}>Add your core values as you discover them</Text>
-            <Plus size={14} color={Colors.primary} />
+            <View style={styles.addButton}><Plus size={14} color="#FFFFFF" /></View>
           </TouchableOpacity>
         )}
 
@@ -716,7 +717,7 @@ export default function RebuildScreen() {
               {isExpanded && (
                 <View style={styles.moduleBody}>
                   <View style={styles.moduleAffirmation}>
-                    <Feather size={14} color={Colors.accentWarm} />
+                    <Feather size={14} color={Colors.primary} />
                     <Text style={styles.moduleAffirmationText}>{mod.affirmation}</Text>
                   </View>
 
@@ -791,20 +792,20 @@ export default function RebuildScreen() {
   const { hasFeature } = useSubscription();
   const { openPremiumPaywall } = useOpenPremiumPaywall();
 
-  if (!hasFeature('rebuild_programs')) {
+  if (!(Platform.OS === 'web' && process.env.EXPO_PUBLIC_RR_BUILD_PREVIEW === '1') && !hasFeature('rebuild_programs')) {
     return (
       <View style={styles.container}>
         <Stack.Screen
           options={{
-            title: 'Rebuild',
+            title: 'The New You',
             headerShown: true,
             ...rebuildHeaderScreenOptions,
-            headerRight: () => <TabHeaderActions />,
+
           }}
         />
         <View style={styles.premiumOverlay}>
           <View style={styles.premiumIconCircle}>
-            <Hammer size={32} color="#D4A574" />
+            <Hammer size={32} color="#344FB0" />
           </View>
           <Text style={styles.premiumOverlayTitle}>Life Rebuild Programs</Text>
           <Text style={styles.premiumOverlayDesc}>
@@ -828,18 +829,22 @@ export default function RebuildScreen() {
     <View style={styles.container}>
       <Stack.Screen
         options={{
-          title: 'Rebuild',
+          title: 'The New You',
           headerShown: true,
           ...rebuildHeaderScreenOptions,
-          headerRight: () => <TabHeaderActions />,
+
         }}
       />
 
       <ScreenScrollView
+        testID="fg-rebuild"
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
+        <View style={styles.pageHeading}>
+          <ToolPageHeading tone="newYou" title="Habits, routines and goals" kicker="THE NEW YOU" subtitle="Small steps toward the life you want."/>
+        </View>
         <RebuildHeroCard
           headerAnim={headerAnim}
           affirmation={getAffirmation(affirmationIndex)}
@@ -855,11 +860,11 @@ export default function RebuildScreen() {
           onChange={setActiveSection}
           styles={styles}
           tabs={[
-            { key: 'program', label: 'Program', icon: <Compass size={14} color={activeSection === 'program' ? Colors.text : Colors.textMuted} /> },
-            { key: 'habits', label: 'Habits', icon: <RefreshCw size={14} color={activeSection === 'habits' ? Colors.text : Colors.textMuted} /> },
-            { key: 'routine', label: 'Routine', icon: <Sunrise size={14} color={activeSection === 'routine' ? Colors.text : Colors.textMuted} /> },
-            { key: 'goals', label: 'Goals', icon: <Target size={14} color={activeSection === 'goals' ? Colors.text : Colors.textMuted} /> },
-            { key: 'confidence', label: 'Wins', icon: <Award size={14} color={activeSection === 'confidence' ? Colors.text : Colors.textMuted} /> },
+            { key: 'program', label: 'Identity', icon: <Compass size={14} color={activeSection === 'program' ? '#FFFFFF' : '#000000'} /> },
+            { key: 'habits', label: 'Habits', icon: <RefreshCw size={14} color={activeSection === 'habits' ? '#FFFFFF' : '#000000'} /> },
+            { key: 'routine', label: 'Routine', icon: <Sunrise size={14} color={activeSection === 'routine' ? '#FFFFFF' : '#000000'} /> },
+            { key: 'goals', label: 'Goals', icon: <Target size={14} color={activeSection === 'goals' ? '#FFFFFF' : '#000000'} /> },
+            { key: 'confidence', label: 'Wins', icon: <Award size={14} color={activeSection === 'confidence' ? '#FFFFFF' : '#000000'} /> },
           ]}
         />
 
@@ -1034,6 +1039,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 12,
   },
+  pageHeading: {marginBottom:12},
   heroCard: {
     backgroundColor: Colors.cardBackground,
     borderRadius: 16,
@@ -1118,24 +1124,24 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingHorizontal: 10,
+    minHeight: 44,
     borderRadius: 10,
-    backgroundColor: Colors.cardBackground,
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: '#93A4BE',
   },
   sectionTabActive: {
-    backgroundColor: Colors.primaryDark,
-    borderColor: Colors.primary,
+    backgroundColor: newYouAccent,
+    borderColor: newYouAccent,
   },
   sectionTabText: {
     fontSize: 13,
     fontWeight: '600' as const,
-    color: Colors.textMuted,
+    color: '#000000',
   },
   sectionTabTextActive: {
-    color: Colors.text,
+    color: '#FFFFFF',
   },
   sectionContent: {
     marginTop: 8,
@@ -1359,7 +1365,7 @@ const styles = StyleSheet.create({
   valuesTitle: {
     fontSize: 14,
     fontWeight: '600' as const,
-    color: '#82B1FF',
+    color: '#315AB2',
   },
   valuesChips: {
     flexDirection: 'row',
@@ -1469,7 +1475,7 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: '#4CAF50',
+    backgroundColor: '#14695E',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1497,7 +1503,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 13,
     fontStyle: 'italic' as const,
-    color: Colors.accentWarm,
+    color: Colors.primary,
     lineHeight: 19,
   },
   exerciseItem: {
@@ -1624,7 +1630,7 @@ const styles = StyleSheet.create({
   },
   exerciseHintText: {
     fontSize: 13,
-    color: Colors.accentWarm,
+    color: Colors.primary,
     fontStyle: 'italic' as const,
     marginTop: 10,
     lineHeight: 19,
@@ -1646,7 +1652,7 @@ const styles = StyleSheet.create({
   },
   importanceDotActive: {
     backgroundColor: 'rgba(255,179,71,0.1)',
-    borderColor: Colors.accentWarm,
+    borderColor: Colors.primary,
   },
   habitCard: {
     backgroundColor: Colors.cardBackground,
@@ -1692,7 +1698,7 @@ const styles = StyleSheet.create({
   streakText: {
     fontSize: 12,
     fontWeight: '700' as const,
-    color: '#FF6B35',
+    color: '#14695E',
   },
   habitFlow: {
     flexDirection: 'row',
@@ -2061,21 +2067,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 8,
     borderRadius: 8,
-    backgroundColor: Colors.surface,
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: '#93A4BE',
   },
   categoryChipActive: {
-    backgroundColor: Colors.primaryDark,
-    borderColor: Colors.primary,
+    backgroundColor: newYouAccent,
+    borderColor: newYouAccent,
   },
   categoryChipText: {
     fontSize: 12,
     fontWeight: '600' as const,
-    color: Colors.textMuted,
+    color: '#000000',
   },
   categoryChipTextActive: {
-    color: Colors.text,
+    color: '#FFFFFF',
   },
   saveButton: {
     backgroundColor: Colors.primary,
@@ -2144,7 +2150,7 @@ const styles = StyleSheet.create({
     marginBottom: 28,
   },
   premiumOverlayBtn: {
-    backgroundColor: '#D4A574',
+    backgroundColor: '#344FB0',
     paddingHorizontal: 32,
     paddingVertical: 14,
     borderRadius: 14,

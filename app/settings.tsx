@@ -1,28 +1,22 @@
-import React, { useCallback, useMemo } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
+  TextInput,
   StyleSheet,
   Pressable,
   Switch,
-  Alert,
-  Linking,
   Platform,
-  ActivityIndicator,
-  type AlertButton,
 } from 'react-native';
 import { ScreenScrollView } from '../components/ScreenScrollView';
 import { Stack, useRouter } from 'expo-router';
-import { useQueryClient } from '@tanstack/react-query';
 import {
-  Eye,
-  EyeOff,
   BarChart3,
-  Sparkles,
   MessageCircle,
   Bell,
   BellOff,
   Lock,
+  ChevronLeft,
   ChevronRight,
   Building2,
   Scale,
@@ -30,16 +24,13 @@ import {
   PlayCircle,
   Gauge,
   Crown,
-  Trash2,
-  Eraser,
   FileText,
 } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import Colors from '../constants/colors';
+import { reviewPalette } from '../constants/reviewPalette';
 import { isCommunityFeatureEnabled } from '../core/communityFeaturesArchived';
-import { getSupportEmail, getSupportUrl } from '../core/supportContact';
 import { useUser } from '../core/domains/useUser';
-import { useAppMeta } from '../core/domains/useAppMeta';
 import { useEngagement } from '../providers/EngagementProvider';
 import { useSubscription } from '../providers/SubscriptionProvider';
 import { useOpenPremiumPaywall } from '../hooks/useOpenPremiumPaywall';
@@ -50,34 +41,40 @@ import {
   NOTIFICATION_INTENSITY_CONFIG,
   type NotificationIntensity,
 } from '../constants/notifications';
-import {
-  formatClearLocalDiagnosticsMessage,
-  formatRemoveAllAppDataDetailsMessage,
-  subscriptionStoreNameForPlatform,
-} from '../core/accountDeletionCopy';
 import { SHOW_SETTINGS_ACCOUNT_SECTION } from '../core/settingsUiFlags';
+import { RECOVERY_DATE_FORMATS, normalizeRecoveryDateFormat, formatRecoveryDate } from '../utils/recoveryDateFormat';
+import { DEFAULT_DAILY_CHECK_IN_TIME, displayDailyCheckInTime, normalizeDailyCheckInTime } from '../utils/dailyCheckInReminder';
+import { GuideRow } from '../components/FieldGuideUI';
+import { DailyPledgeSettings } from '../components/settings/DailyPledgeSettings';
+import { neutralSettingSurface, SettingsChoice, SettingsDisclosure } from '../components/settings/NeutralSettingsControls';
+import { FieldGuideAccountSettings } from '../components/settings/FieldGuideAccountSettings';
 import { SettingsAccountSection } from '../components/settings/SettingsAccountSection';
 
-const ANONYMOUS_NAMES = [
-  'Quiet Phoenix',
-  'Mountain Ember',
-  'Steady River',
-  'Calm Harbor',
-  'Gentle Flame',
-];
+const settingsCanvas = Platform.OS === 'web' ? 'var(--fg-settings-canvas, #e5f2fd)' : reviewPalette.ice;
+const accountDanger = '#78192A';
 
 export default function SettingsScreen() {
   const router = useRouter();
-  const queryClient = useQueryClient();
+  const closeSettings = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace('/(tabs)/(home)/today-hub');
+  };
   const { profile, updateProfile } = useUser();
-  const { resetAllData, clearDiagnosticsCaches } = useAppMeta();
+  const dateFormat = normalizeRecoveryDateFormat(profile.dateFormat);
   const { notificationPreferences, updateNotificationPrefs } = useEngagement();
+  const dailyTime = notificationPreferences?.dailyCheckInTime ?? DEFAULT_DAILY_CHECK_IN_TIME;
+  const [timeOverride, setTimeDraft] = useState<string>();
+  const timeDraft = timeOverride ?? displayDailyCheckInTime(dailyTime);
+  const [timeError,setTimeError]=useState('');
+  const [timeSaved,setTimeSaved]=useState(false);
+  const saveCheckInTime=()=>{
+    const time=normalizeDailyCheckInTime(timeDraft);
+    if(!time){setTimeError('Enter a time such as 7:30 AM or 19:30.');setTimeSaved(false);return;}
+    updateNotificationPrefs({dailyCheckInTime:time});
+    setTimeDraft(undefined);setTimeError('');setTimeSaved(true);
+  };
   const {
     isPremium,
-    restoreMutation,
-    storePurchasesReady,
-    purchasesApiKeyConfigured,
-    managementUrl,
   } = useSubscription();
   const { openPremiumPaywall } = useOpenPremiumPaywall();
   const {
@@ -86,18 +83,11 @@ export default function SettingsScreen() {
     isPaused,
     todayNotificationCount,
     effectiveMaxPerDay,
-    frequencyMultiplier,
     pauseNotifications,
     resumeNotifications,
     isPermissionGranted,
-    promptForNotificationPermission,
   } = useNotifications();
   const { providerModeEnabled } = useProviderMode();
-
-  const supportEmail = getSupportEmail();
-  const supportUrl = getSupportUrl();
-  const supportUrlIsHttps = /^https?:\/\//i.test(supportUrl);
-  const hasSupportContact = supportEmail.length > 0 || supportUrlIsHttps;
 
   const privacyControls = profile.privacyControls ?? {
     isAnonymous: false,
@@ -106,182 +96,47 @@ export default function SettingsScreen() {
     allowCommunityMessages: false,
   };
 
-  const anonymousName = useMemo(() => {
-    const hash = (profile.name ?? '').split('').reduce((a, c) => a + c.charCodeAt(0), 0);
-    return ANONYMOUS_NAMES[hash % ANONYMOUS_NAMES.length];
-  }, [profile.name]);
-
-  const handleTogglePrivacy = useCallback(
-    (key: keyof PrivacyControls) => {
-      Haptics.selectionAsync();
-      const current = privacyControls[key];
-      updateProfile({
-        privacyControls: { ...privacyControls, [key]: !current },
-      });
-    },
-    [privacyControls, updateProfile],
-  );
-
-  const openManageSubscription = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    if (managementUrl) {
-      Linking.openURL(managementUrl);
-    } else if (Platform.OS === 'ios') {
-      Linking.openURL('https://apps.apple.com/account/subscriptions');
-    } else if (Platform.OS === 'android') {
-      Linking.openURL('https://play.google.com/store/account/subscriptions');
-    } else {
-      Alert.alert(
-        'Manage subscription',
-        'Use the App Store or Google Play on your phone to manage your subscription.',
-      );
-    }
-  }, [managementUrl]);
-
-  /** Store to point at for cancellation, or null when there is no active store subscription to cancel. */
-  const activeSubscriptionStore = useMemo(
-    () => (isPremium ? subscriptionStoreNameForPlatform(Platform.OS) : null),
-    [isPremium],
-  );
-
-  const executeFullLocalReset = useCallback(async () => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-    await resetAllData();
-    queryClient.clear();
-    router.replace('/onboarding' as any);
-  }, [resetAllData, queryClient, router]);
-
-  const handleRemoveAppData = useCallback(() => {
-    const buttons: AlertButton[] = [{ text: 'Cancel', style: 'cancel' }];
-    if (activeSubscriptionStore) {
-      buttons.push({
-        text: activeSubscriptionStore === 'the App Store' ? 'Cancel in App Store' : 'Cancel in Play',
-        onPress: openManageSubscription,
-      });
-    }
-    buttons.push({
-      text: 'Continue',
-      style: 'destructive',
-      onPress: () => {
-        Alert.alert(
-          'Erase everything on this device?',
-          'You will set up the app again from the beginning.',
-          [
-            { text: 'Cancel', style: 'cancel' },
-            {
-              text: 'Remove all data',
-              style: 'destructive',
-              onPress: () => {
-                void executeFullLocalReset();
-              },
-            },
-          ],
-        );
-      },
-    });
-    Alert.alert(
-      'Remove all app data?',
-      formatRemoveAllAppDataDetailsMessage(activeSubscriptionStore),
-      buttons,
-    );
-  }, [executeFullLocalReset, activeSubscriptionStore, openManageSubscription]);
-
-  const handleClearLocalDiagnostics = useCallback(() => {
-    Alert.alert('Reset local diagnostics?', formatClearLocalDiagnosticsMessage(), [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Clear diagnostics',
-        style: 'destructive',
-        onPress: async () => {
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-          await clearDiagnosticsCaches();
-          await queryClient.invalidateQueries({ queryKey: ['audit_log'] });
-          await queryClient.invalidateQueries({ queryKey: ['behavioral_notifications'] });
-          await queryClient.invalidateQueries({ queryKey: ['retention'] });
-          await queryClient.invalidateQueries({ queryKey: ['stageDetection'] });
-          await queryClient.invalidateQueries({ queryKey: ['riskPrediction'] });
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-          Alert.alert('Diagnostics cleared', 'Caches and on-device logs were removed. Your recovery content was not deleted.');
-        },
-      },
-    ]);
-  }, [clearDiagnosticsCaches, queryClient]);
-
-  const openSupportEmail = useCallback(() => {
-    if (!supportEmail) return;
-    void Haptics.selectionAsync();
-    void Linking.openURL(
-      `mailto:${supportEmail}?subject=${encodeURIComponent('RecoveryRoad support')}`,
-    );
-  }, [supportEmail]);
-
-  const openSupportWebsite = useCallback(() => {
-    if (!supportUrlIsHttps) return;
-    void Haptics.selectionAsync();
-    void Linking.openURL(supportUrl);
-  }, [supportUrl, supportUrlIsHttps]);
-
-  const handleRestorePurchases = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    if (Platform.OS === 'web') {
-      Alert.alert(
-        'Mobile app required',
-        'Restore purchases in the RecoveryRoad iOS or Android app with the same store account you used to subscribe.',
-        [{ text: 'OK' }],
-      );
-      return;
-    }
-    if (!storePurchasesReady) {
-      Alert.alert(
-        'Please wait',
-        'The App Store or Google Play is still connecting. Try again in a moment.',
-        [{ text: 'OK' }],
-      );
-      return;
-    }
-    restoreMutation.mutate(undefined, {
-      onSuccess: (result) => {
-        if (result.restored) {
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-          Alert.alert('Restored', 'Your premium access has been restored.');
-        } else {
-          Alert.alert(
-            'No purchase found',
-            'We could not find an active subscription for this device’s store account.',
-          );
-        }
-      },
-      onError: () => {
-        Alert.alert(
-          'Restore failed',
-          'Check your connection and try again, or manage your subscription in the App Store / Google Play.',
-        );
-      },
-    });
-  }, [restoreMutation, storePurchasesReady, purchasesApiKeyConfigured]);
+  const handleTogglePrivacy = (key: keyof PrivacyControls) => {
+    Haptics.selectionAsync();
+    updateProfile({ privacyControls: { ...privacyControls, [key]: !privacyControls[key] } });
+  };
 
   return (
-    <View style={styles.wrapper}>
+    <View style={styles.wrapper} testID="settings-page">
       <Stack.Screen
         options={{
           title: 'Settings',
-          headerStyle: { backgroundColor: Colors.background },
+          headerTitle: () => null,
+          headerBackVisible: false,
+          headerStyle: { backgroundColor: settingsCanvas },
+          contentStyle: { backgroundColor: settingsCanvas },
+          headerLeft: () => (
+            <Pressable accessibilityRole="button" accessibilityLabel="Back" testID="settings-back"
+              onPress={closeSettings} style={({ pressed }) => [styles.backButton, pressed && { opacity: 0.65 }]}>
+              <ChevronLeft size={26} color={Colors.text} />
+            </Pressable>
+          ),
           headerTintColor: Colors.text,
         }}
       />
       <ScreenScrollView
+        scrollToTopOnFocus={false}
         style={styles.scroll}
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
+        <Text testID="settings-page-heading" accessibilityRole="header" style={styles.pageHeading}>Settings</Text>
+        <Text accessibilityRole="header" style={[styles.sectionLabel, { marginTop: 20 }]}>ACCOUNT</Text>
+        <FieldGuideAccountSettings />
         {/* Subscription */}
-        <Text style={styles.sectionLabel}>SUBSCRIPTION</Text>
+        <Text accessibilityRole="header" style={[styles.sectionLabel, styles.sectionSpacing]}>SUBSCRIPTION</Text>
         {isPremium ? (
           <View style={styles.premiumActiveCard} testID="settings-premium-active">
             <View style={styles.premiumActiveRow}>
-              <Crown size={20} color="#D4A574" />
+              <Crown size={20} color={Colors.textMuted} />
               <View style={{ flex: 1 }}>
-                <Text style={styles.premiumActiveTitle}>Premium active</Text>
+                <Text style={styles.premiumActiveTitle}>{Platform.OS === 'web' && process.env.EXPO_PUBLIC_RR_BUILD_PREVIEW === '1' ? 'Premium active (preview)' : 'Premium active'}</Text>
                 <Text style={styles.premiumActiveSubtitle}>
                   Full access to insights, programs, practice tools & more
                 </Text>
@@ -326,7 +181,11 @@ export default function SettingsScreen() {
                 style={({ pressed }) => [styles.settingRow, pressed && { opacity: 0.85 }]}
                 onPress={() => {
                   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                  void openPremiumPaywall();
+                  if (Platform.OS === 'web') {
+                    router.push({ pathname: '/settings-action', params: { action: 'upgrade' } });
+                  } else {
+                    void openPremiumPaywall();
+                  }
                 }}
                 testID="settings-upgrade"
               >
@@ -344,7 +203,7 @@ export default function SettingsScreen() {
           <View style={styles.groupSeparator} />
           <Pressable
             style={({ pressed }) => [styles.settingRow, pressed && { opacity: 0.85 }]}
-            onPress={openManageSubscription}
+            onPress={() => router.push({ pathname: '/settings-action', params: { action: 'manage' } })}
           >
             <View style={styles.settingLeft}>
               <View style={{ flex: 1 }}>
@@ -363,13 +222,8 @@ export default function SettingsScreen() {
 
           <View style={styles.groupSeparator} />
           <Pressable
-            style={({ pressed }) => [
-              styles.settingRow,
-              pressed && { opacity: 0.85 },
-              restoreMutation.isPending && { opacity: 0.6 },
-            ]}
-            onPress={handleRestorePurchases}
-            disabled={restoreMutation.isPending}
+            style={({ pressed }) => [styles.settingRow, pressed && { opacity: 0.85 }]}
+            onPress={() => router.push({ pathname: '/settings-action', params: { action: 'restore' } })}
             testID="settings-restore"
           >
             <View style={styles.settingLeft}>
@@ -380,125 +234,60 @@ export default function SettingsScreen() {
                 </Text>
               </View>
             </View>
-            {restoreMutation.isPending ? (
-              <ActivityIndicator size="small" color={Colors.textSecondary} />
-            ) : (
-              <ChevronRight size={16} color={Colors.textMuted} />
-            )}
+            <ChevronRight size={16} color={Colors.textMuted} />
           </Pressable>
         </View>
 
-        {/* Privacy & Identity */}
-        <Text style={[styles.sectionLabel, { marginTop: 28 }]}>PRIVACY & IDENTITY</Text>
-        <View style={styles.groupCard}>
-          <View style={styles.groupRow}>
-            <View style={styles.groupRowLeft}>
-              <View
-                style={[
-                  styles.settingIcon,
-                  {
-                    backgroundColor: privacyControls.isAnonymous
-                      ? 'rgba(46,196,182,0.12)'
-                      : 'rgba(90,106,122,0.12)',
-                  },
-                ]}
-              >
-                {privacyControls.isAnonymous ? (
-                  <EyeOff size={17} color={Colors.primary} />
-                ) : (
-                  <Eye size={17} color={Colors.textMuted} />
-                )}
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.settingLabel}>Anonymous Mode</Text>
-                <Text style={styles.settingValue}>
-                  {privacyControls.isAnonymous
-                    ? `Shown as "${anonymousName}"`
-                    : 'Your real name is visible'}
-                </Text>
-              </View>
-            </View>
-            <Switch
-              value={privacyControls.isAnonymous}
-              onValueChange={() => handleTogglePrivacy('isAnonymous')}
-              trackColor={{ false: Colors.surface, true: Colors.primary + '40' }}
-              thumbColor={
-                privacyControls.isAnonymous ? Colors.primary : Colors.textMuted
-              }
-            />
+        <Text accessibilityRole="header" style={[styles.sectionLabel, styles.sectionSpacing]}>PREFERENCES</Text>
+        <DailyPledgeSettings />
+        <SettingsDisclosure title="Date Format" summary={dateFormat} testID="settings-date-format">
+          <Text style={styles.settingValue}>Choose how you see and enter dates.</Text>
+          <View style={styles.dateChoices}>
+            {RECOVERY_DATE_FORMATS.map((format) => (
+              <SettingsChoice key={format} label={format} selected={dateFormat === format}
+                onPress={() => updateProfile({ dateFormat: format })} />
+            ))}
           </View>
-
-          <View style={styles.groupSeparator} />
-
+          <Text style={styles.settingValue} accessibilityLiveRegion="polite">Example: {formatRecoveryDate('2026-10-25', dateFormat)}</Text>
+        </SettingsDisclosure>
+        <View style={styles.groupCard} testID="settings-share-progress">
           <View style={styles.groupRow}>
             <View style={styles.groupRowLeft}>
               <View
-                style={[
-                  styles.settingIcon,
-                  { backgroundColor: 'rgba(66,165,245,0.12)' },
-                ]}
+                style={styles.settingIcon}
               >
-                <BarChart3 size={17} color="#42A5F5" />
+                <BarChart3 size={17} color={Colors.textMuted} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.settingLabel}>Share Progress</Text>
                 <Text style={styles.settingValue}>
-                  Let approved contacts see your milestones
+                  Let trusted contacts see your milestones
                 </Text>
               </View>
             </View>
             <Switch
+              accessibilityLabel="Share Progress"
               value={privacyControls.shareProgress}
               onValueChange={() => handleTogglePrivacy('shareProgress')}
-              trackColor={{ false: Colors.surface, true: Colors.primary + '40' }}
+              trackColor={{ false: Colors.surface, true: '#C9CDD1' }}
               thumbColor={
-                privacyControls.shareProgress ? Colors.primary : Colors.textMuted
+                privacyControls.shareProgress ? '#364454' : Colors.textMuted
               }
             />
           </View>
+        </View>
 
-          <View style={styles.groupSeparator} />
-
-          <View style={styles.groupRow}>
-            <View style={styles.groupRowLeft}>
-              <View
-                style={[
-                  styles.settingIcon,
-                  { backgroundColor: 'rgba(255,152,0,0.12)' },
-                ]}
-              >
-                <Sparkles size={17} color="#FF9800" />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.settingLabel}>Share Mood</Text>
-                <Text style={styles.settingValue}>
-                  Show emotional state to peers
-                </Text>
-              </View>
-            </View>
-            <Switch
-              value={privacyControls.shareMood}
-              onValueChange={() => handleTogglePrivacy('shareMood')}
-              trackColor={{ false: Colors.surface, true: Colors.primary + '40' }}
-              thumbColor={
-                privacyControls.shareMood ? Colors.primary : Colors.textMuted
-              }
-            />
-          </View>
+        <Text accessibilityRole="header" style={[styles.sectionLabel, styles.sectionSpacing]}>PUBLISHING</Text>
+        <View style={styles.groupCard}>
 
           {isCommunityFeatureEnabled ? (
             <>
-              <View style={styles.groupSeparator} />
-
               <View style={styles.groupRow}>
                 <View style={styles.groupRowLeft}>
                   <View
-                    style={[
-                      styles.settingIcon,
-                      { backgroundColor: 'rgba(156,39,176,0.12)' },
-                    ]}
+                    style={styles.settingIcon}
                   >
-                    <MessageCircle size={17} color="#9C27B0" />
+                    <MessageCircle size={17} color={Colors.textMuted} />
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.settingLabel}>Direct messages</Text>
@@ -512,19 +301,25 @@ export default function SettingsScreen() {
                   onValueChange={() =>
                     handleTogglePrivacy('allowCommunityMessages')
                   }
-                  trackColor={{ false: Colors.surface, true: Colors.primary + '40' }}
+                  trackColor={{ false: Colors.surface, true: '#C9CDD1' }}
                   thumbColor={
                     privacyControls.allowCommunityMessages
-                      ? Colors.primary
+                      ? '#364454'
                       : Colors.textMuted
                   }
                 />
               </View>
             </>
           ) : null}
+          {isCommunityFeatureEnabled && <View style={styles.groupSeparator} />}
+          <View style={styles.guideInset}>
+            <GuideRow surface={neutralSettingSurface} title="How We Publish" detail="Privacy notices and editorial standards"
+              testID="settings-how-we-publish"
+              onPress={() => router.push({pathname:'/recovery-guide',params:{id:'reading-privacy'}})} />
+          </View>
         </View>
 
-        <Text style={[styles.sectionLabel, { marginTop: 28 }]}>LEGAL & DATA</Text>
+        <Text style={[styles.sectionLabel, { marginTop: 28 }]}>LEGAL</Text>
         <View style={styles.groupCard}>
           <Pressable
             style={({ pressed }) => [styles.groupRow, pressed && { opacity: 0.85 }]}
@@ -535,8 +330,8 @@ export default function SettingsScreen() {
             testID="settings-privacy-policy"
           >
             <View style={styles.groupRowLeft}>
-              <View style={[styles.settingIcon, { backgroundColor: 'rgba(46,196,182,0.12)' }]}>
-                <FileText size={17} color={Colors.primary} />
+              <View style={styles.settingIcon}>
+                <FileText size={17} color={Colors.textMuted} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.settingLabel}>Privacy Policy</Text>
@@ -555,7 +350,7 @@ export default function SettingsScreen() {
             testID="settings-terms"
           >
             <View style={styles.groupRowLeft}>
-              <View style={[styles.settingIcon, { backgroundColor: 'rgba(90,106,122,0.12)' }]}>
+              <View style={styles.settingIcon}>
                 <Scale size={17} color={Colors.textSecondary} />
               </View>
               <View style={{ flex: 1 }}>
@@ -565,46 +360,6 @@ export default function SettingsScreen() {
             </View>
             <ChevronRight size={16} color={Colors.textMuted} />
           </Pressable>
-        </View>
-
-        <Text style={[styles.sectionLabel, { marginTop: 28 }]}>SUPPORT</Text>
-        <View style={styles.settingRow} testID="settings-contact-support">
-          <View style={styles.settingLeft}>
-            <View style={[styles.settingIcon, { backgroundColor: 'rgba(46,196,182,0.12)' }]}>
-              <MessageCircle size={17} color={Colors.primary} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.settingLabel}>Report a problem / Contact support</Text>
-              {hasSupportContact ? (
-                <View style={styles.supportLinksColumn}>
-                  {supportEmail ? (
-                    <Pressable
-                      onPress={openSupportEmail}
-                      hitSlop={6}
-                      accessibilityRole="link"
-                      accessibilityLabel={`Email ${supportEmail}`}
-                    >
-                      <Text style={styles.supportLinkText}>{supportEmail}</Text>
-                    </Pressable>
-                  ) : null}
-                  {supportUrlIsHttps ? (
-                    <Pressable
-                      onPress={openSupportWebsite}
-                      hitSlop={6}
-                      accessibilityRole="link"
-                      accessibilityLabel={`Open contact page ${supportUrl}`}
-                    >
-                      <Text style={styles.supportLinkText}>{supportUrl}</Text>
-                    </Pressable>
-                  ) : null}
-                </View>
-              ) : (
-                <Text style={styles.settingValue}>
-                  Configure EXPO_PUBLIC_SUPPORT_EMAIL or EXPO_PUBLIC_SUPPORT_URL for this build.
-                </Text>
-              )}
-            </View>
-          </View>
         </View>
 
         {/* Security */}
@@ -622,12 +377,9 @@ export default function SettingsScreen() {
         >
           <View style={styles.settingLeft}>
             <View
-              style={[
-                styles.settingIcon,
-                { backgroundColor: 'rgba(46,196,182,0.12)' },
-              ]}
+              style={styles.settingIcon}
             >
-              <Lock size={17} color={Colors.primary} />
+              <Lock size={17} color={Colors.textMuted} />
             </View>
             <View>
               <Text style={styles.settingLabel}>Security</Text>
@@ -647,13 +399,10 @@ export default function SettingsScreen() {
           <View style={styles.groupRow}>
             <View style={styles.groupRowLeft}>
               <View
-                style={[
-                  styles.settingIcon,
-                  { backgroundColor: 'rgba(46,196,182,0.12)' },
-                ]}
+                style={styles.settingIcon}
               >
                 {notificationPreferences?.enabled ? (
-                  <Bell size={17} color={Colors.primary} />
+                  <Bell size={17} color={Colors.textMuted} />
                 ) : (
                   <BellOff size={17} color={Colors.textMuted} />
                 )}
@@ -669,6 +418,7 @@ export default function SettingsScreen() {
               </View>
             </View>
             <Switch
+              accessibilityLabel="Notifications"
               value={notificationPreferences?.enabled ?? false}
               onValueChange={(val) => {
                 Haptics.selectionAsync();
@@ -676,144 +426,59 @@ export default function SettingsScreen() {
                   updateNotificationPrefs({ enabled: false });
                   return;
                 }
-                if (Platform.OS === 'web') {
-                  updateNotificationPrefs({ enabled: true });
+                if (Platform.OS !== 'web' && !isPermissionGranted) {
+                  router.push({ pathname: '/settings-action', params: { action: 'notifications' } });
                   return;
                 }
-                Alert.alert(
-                  'Turn on notifications?',
-                  'Next you will see the system permission prompt. If you allow, you can get check-in reminders and optional wellness nudges. You can turn this off anytime here in Settings.',
-                  [
-                    { text: 'Cancel', style: 'cancel' },
-                    {
-                      text: 'Continue',
-                      onPress: async () => {
-                        const ok = await promptForNotificationPermission();
-                        if (!ok) {
-                          Alert.alert(
-                            'Notifications not enabled',
-                            'Reminders need notification permission. You can allow them in system Settings when you are ready.',
-                            [{ text: 'OK' }],
-                          );
-                          return;
-                        }
-                        updateNotificationPrefs({ enabled: true });
-                      },
-                    },
-                  ],
-                );
+                updateNotificationPrefs({ enabled: true });
               }}
-              trackColor={{ false: Colors.surface, true: Colors.primary + '40' }}
+              trackColor={{ false: Colors.surface, true: '#C9CDD1' }}
               thumbColor={
                 notificationPreferences?.enabled
-                  ? Colors.primary
+                  ? '#364454'
                   : Colors.textMuted
               }
             />
           </View>
 
-          {notificationPreferences?.enabled && (
-            <>
-              <View style={styles.groupSeparator} />
+          {!isPermissionGranted && <Pressable accessibilityRole="button" style={styles.settingRow}
+            onPress={() => router.push({ pathname: '/settings-action', params: { action: 'notifications' } })}>
+            <View style={styles.settingLeft}><View style={{ flex: 1 }}>
+              <Text style={styles.settingLabel}>Notification permissions</Text>
+              <Text style={styles.settingValue}>{Platform.OS === 'web' ? 'Available in the mobile app' : 'Allow reminders on this device'}</Text>
+            </View></View>
+            <ChevronRight size={16} color={Colors.textMuted}/>
+          </Pressable>}
+          {Platform.OS === 'web' && <Text style={styles.settingValue}>Preferences save in this browser. Only the mobile app can deliver reminders.</Text>}
+          {([
+            ['morningCheckin', 'Daily check-in'],
+            ['eveningReflection', 'Evening reflection'],
+            ['milestoneReminders', 'Milestone reminders'],
+            ['riskBasedAlerts', 'Missed check-in nudge'],
+          ] as const).map(([key,label])=>(
+            <React.Fragment key={key}>
+              <View style={styles.groupSeparator}/>
               <View style={styles.groupRow}>
-                <View style={styles.groupRowLeft}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.settingLabel}>Morning Check-In</Text>
-                  </View>
-                </View>
-                <Switch
-                  value={notificationPreferences?.morningCheckin ?? false}
-                  onValueChange={(val) => {
-                    Haptics.selectionAsync();
-                    updateNotificationPrefs({ morningCheckin: val });
-                  }}
-                  trackColor={{
-                    false: Colors.surface,
-                    true: Colors.primary + '40',
-                  }}
-                  thumbColor={
-                    notificationPreferences?.morningCheckin
-                      ? Colors.primary
-                      : Colors.textMuted
-                  }
-                />
+                <View style={styles.groupRowLeft}><Text style={styles.settingLabel}>{label}</Text></View>
+                <Switch accessibilityLabel={label} value={!!notificationPreferences?.enabled && !!notificationPreferences?.[key]}
+                  disabled={!notificationPreferences?.enabled}
+                  onValueChange={value => updateNotificationPrefs({[key]:value})}
+                  trackColor={{false:Colors.surface,true:'#C9CDD1'}}
+                  thumbColor={notificationPreferences?.enabled&&notificationPreferences?.[key]?'#364454':Colors.textMuted}/>
               </View>
-              <View style={styles.groupSeparator} />
-              <View style={styles.groupRow}>
-                <View style={styles.groupRowLeft}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.settingLabel}>Evening Reflection</Text>
-                  </View>
-                </View>
-                <Switch
-                  value={notificationPreferences?.eveningReflection ?? false}
-                  onValueChange={(val) => {
-                    Haptics.selectionAsync();
-                    updateNotificationPrefs({ eveningReflection: val });
-                  }}
-                  trackColor={{
-                    false: Colors.surface,
-                    true: Colors.primary + '40',
-                  }}
-                  thumbColor={
-                    notificationPreferences?.eveningReflection
-                      ? Colors.primary
-                      : Colors.textMuted
-                  }
-                />
-              </View>
-              <View style={styles.groupSeparator} />
-              <View style={styles.groupRow}>
-                <View style={styles.groupRowLeft}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.settingLabel}>Risk-Based Alerts</Text>
-                  </View>
-                </View>
-                <Switch
-                  value={notificationPreferences?.riskBasedAlerts ?? false}
-                  onValueChange={(val) => {
-                    Haptics.selectionAsync();
-                    updateNotificationPrefs({ riskBasedAlerts: val });
-                  }}
-                  trackColor={{
-                    false: Colors.surface,
-                    true: Colors.primary + '40',
-                  }}
-                  thumbColor={
-                    notificationPreferences?.riskBasedAlerts
-                      ? Colors.primary
-                      : Colors.textMuted
-                  }
-                />
-              </View>
-              <View style={styles.groupSeparator} />
-              <View style={styles.groupRow}>
-                <View style={styles.groupRowLeft}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.settingLabel}>
-                      Milestone Reminders
-                    </Text>
-                  </View>
-                </View>
-                <Switch
-                  value={notificationPreferences?.milestoneReminders ?? false}
-                  onValueChange={(val) => {
-                    Haptics.selectionAsync();
-                    updateNotificationPrefs({ milestoneReminders: val });
-                  }}
-                  trackColor={{
-                    false: Colors.surface,
-                    true: Colors.primary + '40',
-                  }}
-                  thumbColor={
-                    notificationPreferences?.milestoneReminders
-                      ? Colors.primary
-                      : Colors.textMuted
-                  }
-                />
-              </View>
-            </>
-          )}
+              {key==='morningCheckin'&&notificationPreferences?.enabled&&notificationPreferences.morningCheckin&&
+                <View style={{paddingHorizontal:14,paddingBottom:14,gap:7}}>
+                  <Text style={styles.settingValue}>Reminder time (your local time)</Text>
+                  <TextInput testID="daily-check-in-reminder-time" accessibilityLabel="Daily check-in reminder time"
+                    value={timeDraft} onChangeText={value=>{setTimeDraft(value);setTimeError('');setTimeSaved(false);}}
+                    maxLength={12} autoCorrect={false} autoCapitalize="characters" placeholder="8:00 AM"
+                    onSubmitEditing={saveCheckInTime} style={styles.input} />
+                  <SettingsChoice label="Save reminder time" onPress={saveCheckInTime}/>
+                  {!!timeError&&<Text style={styles.error} accessibilityLiveRegion="polite">{timeError}</Text>}
+                  {timeSaved&&<Text style={styles.settingValue} accessibilityLiveRegion="polite">Reminder time saved.</Text>}
+                </View>}
+            </React.Fragment>
+          ))}
         </View>
 
         {/* Notification Intensity */}
@@ -866,48 +531,6 @@ export default function SettingsScreen() {
               </Text>
             </View>
 
-            {!isPermissionGranted && (
-              <Pressable
-                style={({ pressed }) => [
-                  styles.frequencyRow,
-                  pressed && { opacity: 0.85 },
-                ]}
-                onPress={() => {
-                  Haptics.selectionAsync();
-                  if (Platform.OS === 'web') return;
-                  Alert.alert(
-                    'Allow notifications',
-                    'We will show the system prompt next so you can receive reminders in RecoveryRoad.',
-                    [
-                      { text: 'Cancel', style: 'cancel' },
-                      {
-                        text: 'Continue',
-                        onPress: async () => {
-                          const ok = await promptForNotificationPermission();
-                          if (!ok) {
-                            Alert.alert(
-                              'Still blocked',
-                              'Open system Settings for this app and turn on notifications.',
-                              [
-                                { text: 'Cancel', style: 'cancel' },
-                                { text: 'Open Settings', onPress: () => void Linking.openSettings() },
-                              ],
-                            );
-                          }
-                        },
-                      },
-                    ],
-                  );
-                }}
-              >
-                <Text
-                  style={[styles.frequencyText, { color: Colors.danger }]}
-                >
-                  Notification permission not granted — tap to request
-                </Text>
-              </Pressable>
-            )}
-
             <Pressable
               style={({ pressed }) => [
                 styles.settingRow,
@@ -924,13 +547,10 @@ export default function SettingsScreen() {
             >
               <View style={styles.settingLeft}>
                 <View
-                  style={[
-                    styles.settingIcon,
-                    { backgroundColor: 'rgba(90,106,122,0.12)' },
-                  ]}
+                  style={styles.settingIcon}
                 >
                   {isPaused ? (
-                    <PlayCircle size={17} color={Colors.primary} />
+                    <PlayCircle size={17} color={Colors.textMuted} />
                   ) : (
                     <PauseCircle size={17} color={Colors.textMuted} />
                   )}
@@ -952,6 +572,14 @@ export default function SettingsScreen() {
           </>
         )}
 
+        <Text accessibilityRole="header" style={[styles.sectionLabel, { marginTop: 28 }]}>COLOR SCHEME</Text>
+        <GuideRow surface={neutralSettingSurface} title="Preview designs" detail="Choose the colors and layout you like."
+          testID="settings-color-scheme" onPress={() => router.push('/field-design')} />
+
+        <Text accessibilityRole="header" style={[styles.sectionLabel, { marginTop: 28 }]}>CONTACT US</Text>
+        <GuideRow surface={neutralSettingSurface} title="Contact RecoveryRoad" detail="Product help, not a crisis service"
+          testID="settings-contact" onPress={() => router.push({pathname:'/recovery-guide',params:{id:'contact'}})} />
+
         {providerModeEnabled && (
           <>
             <Text style={[styles.sectionLabel, { marginTop: 28 }]}>
@@ -969,10 +597,7 @@ export default function SettingsScreen() {
             >
               <View style={styles.settingLeft}>
                 <View
-                  style={[
-                    styles.settingIcon,
-                    { backgroundColor: 'rgba(90,106,122,0.12)' },
-                  ]}
+                  style={styles.settingIcon}
                 >
                   <Building2 size={17} color={Colors.textSecondary} />
                 </View>
@@ -997,10 +622,7 @@ export default function SettingsScreen() {
             >
               <View style={styles.settingLeft}>
                 <View
-                  style={[
-                    styles.settingIcon,
-                    { backgroundColor: 'rgba(90,106,122,0.12)' },
-                  ]}
+                  style={styles.settingIcon}
                 >
                   <Building2 size={17} color={Colors.textSecondary} />
                 </View>
@@ -1016,58 +638,13 @@ export default function SettingsScreen() {
           </>
         )}
 
-        <Text style={[styles.sectionLabel, { marginTop: 28 }]}>CLEAR DATA</Text>
-        <Pressable
-          style={({ pressed }) => [
-            styles.settingRow,
-            pressed && { opacity: 0.85 },
-          ]}
-          onPress={handleClearLocalDiagnostics}
-          testID="settings-clear-local-diagnostics"
-        >
-          <View style={styles.settingLeft}>
-            <View
-              style={[
-                styles.settingIcon,
-                { backgroundColor: 'rgba(90,106,122,0.12)' },
-              ]}
-            >
-              <Eraser size={17} color={Colors.textSecondary} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.settingLabel}>Reset local diagnostics</Text>
-              <Text style={styles.settingValue}>
-                Clear caches, prediction buffers, and on-device logs—does not remove journal,
-                check-ins, or profile
-              </Text>
-            </View>
-          </View>
-        </Pressable>
+        <Text accessibilityRole="header" style={[styles.sectionLabel, { marginTop: 28 }]}>CLEAR DATA</Text>
+        <GuideRow surface={neutralSettingSurface} title="Reset Local Diagnostics" detail="Clear logs and caches without deleting recovery entries."
+          testID="settings-clear-local-diagnostics" onPress={() => router.push({ pathname: '/settings-data', params: { action: 'diagnostics' } })} />
 
-        <Text style={[styles.sectionLabel, { marginTop: 28 }]}>DELETE ACCOUNT</Text>
-        <Pressable
-          style={styles.dangerRow}
-          onPress={handleRemoveAppData}
-          testID="settings-remove-all-app-data"
-        >
-          <View style={styles.settingLeft}>
-            <View
-              style={[
-                styles.settingIcon,
-                { backgroundColor: 'rgba(239,83,80,0.12)' },
-              ]}
-            >
-              <Trash2 size={17} color={Colors.danger} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.settingLabel, { color: Colors.danger }]}>Remove all app data</Text>
-              <Text style={styles.settingValue}>
-                Permanently erase your on-device profile and all app data (no RecoveryRoad cloud
-                account)
-              </Text>
-            </View>
-          </View>
-        </Pressable>
+        <Text testID="settings-delete-heading" accessibilityRole="header" style={[styles.sectionLabel, { marginTop: 28, color: accountDanger }]}>DELETE ACCOUNT</Text>
+        <GuideRow surface={neutralSettingSurface} title="Remove all app data" detail="Review what will be erased from this device." textColor={accountDanger}
+          testID="settings-remove-all-app-data" onPress={() => router.push({ pathname: '/settings-data', params: { action: 'erase' } })} />
 
         {SHOW_SETTINGS_ACCOUNT_SECTION ? <SettingsAccountSection /> : null}
 
@@ -1080,8 +657,9 @@ export default function SettingsScreen() {
 const styles = StyleSheet.create({
   wrapper: {
     flex: 1,
-    backgroundColor: Colors.background,
+    backgroundColor: settingsCanvas,
   },
+  backButton: { minWidth: 44, minHeight: 44, justifyContent: 'center', alignItems: 'flex-start' },
   scroll: {
     flex: 1,
   },
@@ -1089,11 +667,26 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 16,
   },
+  pageHeading: {
+    fontSize: 38,
+    lineHeight: 46,
+    fontWeight: '800',
+    color: Colors.text,
+    marginTop: 4,
+  },
+  sectionSpacing: { marginTop: 28 },
+  input: { ...neutralSettingSurface, borderWidth: 1, borderRadius: 10, color: Colors.text, padding: 12, minHeight: 44, fontSize: 16 },
+  error: { color: Colors.danger, fontSize: 14 },
+  dateChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  guideInset: {
+    padding: 10,
+  },
   sectionLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: Colors.textMuted,
-    letterSpacing: 1.2,
+    fontSize: 17,
+    lineHeight: 24,
+    fontWeight: '800',
+    color: Colors.text,
+    letterSpacing: 0.65,
     marginBottom: 10,
     textTransform: 'uppercase',
   },
@@ -1156,8 +749,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   settingLabel: {
-    fontSize: 14,
-    fontWeight: '600',
+    fontSize: 16,
+    fontWeight: '700',
     color: Colors.text,
     marginBottom: 1,
   },
@@ -1173,19 +766,8 @@ const styles = StyleSheet.create({
   supportLinkText: {
     fontSize: 14,
     fontWeight: '600' as const,
-    color: Colors.primary,
+    color: Colors.text,
     textDecorationLine: 'underline',
-  },
-  dangerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: Colors.danger + '08',
-    borderRadius: 14,
-    paddingVertical: 14,
-    paddingHorizontal: 14,
-    borderWidth: 1,
-    borderColor: Colors.danger + '20',
-    marginBottom: 8,
   },
   intensityContainer: {
     flexDirection: 'row',
@@ -1202,8 +784,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   intensityOptionActive: {
-    borderColor: Colors.primary,
-    backgroundColor: Colors.primary + '10',
+    borderColor: '#364454',
+    backgroundColor: '#F1F3F5',
   },
   intensityLabel: {
     fontSize: 12,
@@ -1212,7 +794,7 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   intensityLabelActive: {
-    color: Colors.primary,
+    color: Colors.text,
   },
   intensityDesc: {
     fontSize: 10,
@@ -1237,7 +819,7 @@ const styles = StyleSheet.create({
     padding: 14,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: 'rgba(212,165,116,0.2)',
+    borderColor: neutralSettingSurface.borderColor,
   },
   premiumActiveRow: {
     flexDirection: 'row',

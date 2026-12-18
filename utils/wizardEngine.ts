@@ -430,7 +430,7 @@ function buildCandidateActions(input: WizardEngineInput): CandidateAction[] {
       id: `check-in-${period}`,
       title: CHECK_IN_GUIDANCE_TITLE[period],
       subtitle: buildCheckInGuidanceSubtitle(period, done, now),
-      route: '/daily-checkin',
+      route: '/quick-check-in',
       kind: 'awareness',
       completed: done,
       basePriority: 10_000 - index,

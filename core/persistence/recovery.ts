@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { DEFAULT_RECOVERY_DATE_FORMAT, normalizeRecoveryDateFormat } from '../../utils/recoveryDateFormat';
 
 import type {
   AccountabilityData,
@@ -66,10 +67,12 @@ export const DEFAULT_RECOVERY_PROFILE: RecoveryProfile = {
   supportLevel: 'medium',
 };
 
+
 export const DEFAULT_PROFILE: UserProfile = {
   name: '',
   addictions: [],
-  soberDate: new Date().toISOString(),
+  soberDate: '',
+  dateFormat: DEFAULT_RECOVERY_DATE_FORMAT,
   dailySavings: 0,
   timeSpentDaily: 0,
   motivation: '',
@@ -104,6 +107,7 @@ export const DEFAULT_ACCOUNTABILITY: AccountabilityData = {
 
 export function migrateProfile(stored: Record<string, unknown>): UserProfile {
   const profile = { ...DEFAULT_PROFILE, ...stored } as UserProfile;
+  profile.dateFormat = normalizeRecoveryDateFormat(profile.dateFormat);
 
   if (
     'addiction' in stored &&

@@ -28,6 +28,9 @@ export default function SecuritySettingsScreen() {
   const [showPinSetup, setShowPinSetup] = useState<boolean>(false);
   const [showPinVerify, setShowPinVerify] = useState<boolean>(false);
   const [showAuditLog, setShowAuditLog] = useState<boolean>(false);
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [clearing, setClearing] = useState(false);
+  const [clearStatus, setClearStatus] = useState('');
   const [pendingAction, setPendingAction] = useState<string>('');
 
   const handleSetupPIN = useCallback(async (pin: string) => {
@@ -70,23 +73,17 @@ export default function SecuritySettingsScreen() {
     lockApp();
   }, [lockApp]);
 
-  const handleClearAuditLog = useCallback(() => {
-    Alert.alert(
-      'Clear Audit Log',
-      'This will permanently delete all audit log entries. This cannot be undone.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Clear All',
-          style: 'destructive',
-          onPress: () => {
-            clearAuditLog();
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-          },
-        },
-      ]
-    );
-  }, [clearAuditLog]);
+  const handleClearAuditLog = useCallback(async () => {
+    if (clearing) return;
+    setClearing(true);
+    try {
+      await clearAuditLog();
+      setConfirmClear(false);
+      setClearStatus('Audit log cleared.');
+    } catch {
+      setClearStatus('Could not clear the audit log. Please try again.');
+    } finally { setClearing(false); }
+  }, [clearAuditLog, clearing]);
 
   const formatTimestamp = useCallback((ts: string) => {
     const d = new Date(ts);
@@ -346,22 +343,28 @@ export default function SecuritySettingsScreen() {
         <ChevronRight size={18} color={Colors.textMuted} />
       </Pressable>
 
-      {securitySummary.totalAuditEntries > 0 && (
-        <Pressable
-          style={styles.dangerRow}
-          onPress={handleClearAuditLog}
-        >
-          <View style={styles.rowLeft}>
-            <View style={[styles.rowIcon, { backgroundColor: 'rgba(239,83,80,0.12)' }]}>
-              <Trash2 size={18} color={Colors.danger} />
-            </View>
-            <View>
-              <Text style={[styles.rowTitle, { color: Colors.danger }]}>Clear Audit Log</Text>
-              <Text style={styles.rowSubtitle}>Permanently delete all entries</Text>
-            </View>
-          </View>
+      <View style={styles.dangerRow}>
+        <View style={[styles.rowLeft, { flex: 1 }]}>
+          <View style={[styles.rowIcon, { backgroundColor: 'rgba(239,83,80,0.12)' }]}><Trash2 size={18} color={Colors.danger}/></View>
+          <View style={{ flex: 1 }}><Text style={[styles.rowTitle, { color: Colors.danger }]}>Clear Audit Log</Text>
+            <Text style={styles.rowSubtitle}>Delete the audit history on this device</Text></View>
+        </View>
+        <Pressable accessibilityRole="button" accessibilityLabel="Clear audit log"
+          disabled={clearing || securitySummary.totalAuditEntries === 0}
+          onPress={() => { setClearStatus(''); setConfirmClear(true); }}
+          style={[styles.clearButton, securitySummary.totalAuditEntries === 0 && { opacity: 0.45 }]}>
+          <Text style={styles.clearButtonText}>Clear</Text>
         </Pressable>
-      )}
+      </View>
+      {confirmClear && <View style={[styles.dangerRow, { flexWrap: 'wrap' }]}>
+        <View style={{ width: '100%', marginBottom: 8 }}><Text accessibilityRole="header" style={styles.rowTitle}>Clear the audit log?</Text>
+          <Text style={styles.rowSubtitle}>This permanently deletes these entries, not your recovery data.</Text></View>
+        <Pressable accessibilityRole="button" disabled={clearing} style={styles.clearButton}
+          onPress={() => void handleClearAuditLog()}><Text style={styles.clearButtonText}>{clearing ? 'Clearing…' : 'Clear all entries'}</Text></Pressable>
+        <Pressable accessibilityRole="button" disabled={clearing} style={styles.clearButton}
+          onPress={() => { setConfirmClear(false); setClearStatus(''); }}><Text style={styles.clearButtonText}>Cancel</Text></Pressable>
+      </View>}
+      {!!clearStatus && <Text accessibilityLiveRegion="polite" style={styles.rowSubtitle}>{clearStatus}</Text>}
 
       <View style={styles.complianceCard}>
         <ShieldCheck size={20} color={Colors.primary} />
@@ -623,6 +626,11 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     backgroundColor: Colors.primary,
   },
+  clearButton: {
+    minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, marginLeft: 8,
+    borderRadius: 12, borderWidth: 1, borderColor: Colors.danger, backgroundColor: '#FFF',
+  },
+  clearButtonText: { color: Colors.danger, fontSize: 14, fontWeight: '700' },
   dangerRow: {
     flexDirection: 'row',
     alignItems: 'center',

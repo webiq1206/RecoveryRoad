@@ -1,3 +1,4 @@
+import { recoveryDays } from '../../../utils/previewRecovery';
 import React, { useMemo, useRef, useEffect, useCallback, useState } from 'react';
 import {
   View,
@@ -525,9 +526,7 @@ export default function MilestonesScreen() {
   } = useEngagement();
 
   const daysSoberCalc = useMemo(() => {
-    const soberDate = new Date(profile.soberDate);
-    const now = new Date();
-    return Math.max(0, Math.floor((now.getTime() - soberDate.getTime()) / 86400000));
+    return recoveryDays(profile.soberDate) ?? 0;
   }, [profile.soberDate]);
 
   const checkInsFingerprint = useMemo(

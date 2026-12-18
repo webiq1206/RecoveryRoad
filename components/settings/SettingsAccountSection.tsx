@@ -36,7 +36,7 @@ export function SettingsAccountSection() {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
     await resetAllData();
     queryClient.clear();
-    router.replace('/onboarding' as any);
+    router.replace('/welcome' as any);
   }, [resetAllData, queryClient, router]);
 
   /** Store to point at for cancellation, or null when there is no active store subscription to cancel. */

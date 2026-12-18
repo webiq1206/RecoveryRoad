@@ -1,6 +1,7 @@
+import React from 'react';
 import { Redirect } from 'expo-router';
 
-export default function CheckInScreen() {
-  return <Redirect href="/daily-checkin" />;
+// Old bookmarks and reminders open the one supported Daily Check-in.
+export default function LegacyCheckIn() {
+  return <Redirect href={{ pathname: '/quick-check-in', params: { from: 'today' } }} />;
 }
-

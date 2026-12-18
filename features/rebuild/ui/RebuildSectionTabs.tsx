@@ -21,6 +21,8 @@ export function RebuildSectionTabs(props: {
       {tabs.map((t) => (
         <TouchableOpacity
           key={t.key}
+          accessibilityRole="tab"
+          accessibilityState={{selected:activeSection===t.key}}
           style={[styles.sectionTab, activeSection === t.key && styles.sectionTabActive]}
           onPress={() => onChange(t.key)}
           activeOpacity={0.7}

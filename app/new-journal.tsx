@@ -1,9 +1,10 @@
+import { fieldGuideToolTones } from '../constants/fieldGuideToolTones';
 import React, { useState, useCallback } from 'react';
 import { View, Text, StyleSheet, TextInput, Pressable, Alert, KeyboardAvoidingView, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenScrollView } from '../components/ScreenScrollView';
 import { KeyboardDoneBar } from '../components/KeyboardDoneBar';
-import { useRouter, Stack } from 'expo-router';
+import { useRouter, useLocalSearchParams, Stack } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import Colors from '../constants/colors';
 import { useJournal } from '../core/domains/useJournal';
@@ -11,6 +12,9 @@ import { useEngagement } from '../providers/EngagementProvider';
 import { useRetention } from '../providers/RetentionProvider';
 import { MOOD_EMOJIS, MOOD_LABELS } from '../constants/milestones';
 import { JournalEntry } from '../types';
+import { PreviewButton, previewStyles as ui } from '../components/PreviewRecoveryUI';
+import { ToolPageHeading, whiteGuideSurface } from '../components/FieldGuideUI';
+import { GroupArticles } from '../components/FieldGuideReading';
 
 /** Extra scroll padding so fields and actions stay reachable above the software keyboard. */
 const KEYBOARD_SCROLL_PADDING = 280;
@@ -18,6 +22,9 @@ const KEYBOARD_SCROLL_PADDING = 280;
 export default function NewJournalScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const {prompt}=useLocalSearchParams<{prompt?:string}>();
+  const [activePrompt,setActivePrompt]=useState(prompt??'');
+  const [showPrompts,setShowPrompts]=useState(false);
   const { addJournalEntry } = useJournal();
   const { recordMicroWin } = useEngagement();
   const { triggerLoop } = useRetention();
@@ -49,29 +56,26 @@ export default function NewJournalScreen() {
     recordMicroWin('journal_written');
     triggerLoop('growth', 'journal_written');
     router.back();
-  }, [title, content, mood, addJournalEntry]);
+  }, [title, content, mood, addJournalEntry, recordMicroWin, triggerLoop, router]);
 
   return (
     <>
       <KeyboardAvoidingView
-        style={styles.keyboardRoot}
+        style={[styles.keyboardRoot,{backgroundColor:fieldGuideToolTones.journal.page}]}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top + 56 : 0}
       >
         <Stack.Screen
           options={{
-            title: 'New Entry',
-            headerStyle: { backgroundColor: Colors.background },
+            title: 'Journal',
+            headerTitle: () => null,
+            headerStyle: { backgroundColor: fieldGuideToolTones.journal.page },
             headerTintColor: Colors.text,
-            headerRight: () => (
-              <Pressable onPress={handleSave} hitSlop={12}>
-                <Text style={styles.saveButton}>Save</Text>
-              </Pressable>
-            ),
+            headerRight: () => null,
           }}
         />
         <ScreenScrollView
-          style={styles.container}
+          testID="fg-journal" style={[styles.container,{backgroundColor:fieldGuideToolTones.journal.page}]}
           contentContainerStyle={[
             styles.content,
             {
@@ -82,6 +86,7 @@ export default function NewJournalScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator
         >
+          <ToolPageHeading tone="journal" title="Journal" />
           <Text style={styles.label}>HOW ARE YOU FEELING?</Text>
           <View style={styles.moodRow}>
             {MOOD_EMOJIS.map((emoji, index) => (
@@ -114,6 +119,14 @@ export default function NewJournalScreen() {
           />
 
           <Text style={styles.label}>YOUR THOUGHTS</Text>
+          <PreviewButton quiet whiteChoice label={showPrompts?'Hide prompts':'Need a prompt?'} onPress={()=>setShowPrompts(x=>!x)}/>
+          {showPrompts&&<View style={{gap:7,marginTop:8,marginBottom:8}}>
+            {['What happened?','What did I feel?','What might help next time?'].map(q=><PreviewButton quiet whiteChoice key={q} label={q} onPress={()=>{setActivePrompt(q);setShowPrompts(false);}}/>)}
+            <GroupArticles group="journal" surfaces={[whiteGuideSurface]}/>
+          </View>}
+          {!!activePrompt&&<View style={{...whiteGuideSurface,borderWidth:1,borderRadius:13,padding:10,marginVertical:8,gap:6}}>
+            <Text style={[ui.text,{color:"#000000"}]}>{activePrompt}</Text><PreviewButton quiet whiteChoice label="Clear prompt" onPress={()=>setActivePrompt('')}/>
+          </View>}
           <TextInput
             style={styles.contentInput}
             placeholder="Write about your day, feelings, challenges, or victories..."
@@ -132,6 +145,14 @@ export default function NewJournalScreen() {
             testID="save-journal"
           >
             <Text style={styles.saveBtnText}>Save Entry</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.viewEntriesBtn, pressed && styles.saveBtnPressed]}
+            onPress={() => router.push('/preview-journal-entries')}
+            testID="view-journal-entries"
+          >
+            <Text style={styles.viewEntriesText}>View all entries</Text>
           </Pressable>
         </ScreenScrollView>
       </KeyboardAvoidingView>
@@ -197,7 +218,7 @@ const styles = StyleSheet.create({
     color: Colors.primary,
   },
   titleInput: {
-    backgroundColor: Colors.cardBackground,
+    backgroundColor: '#FFFFFF',
     borderRadius: 12,
     padding: 16,
     color: Colors.text,
@@ -207,7 +228,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   contentInput: {
-    backgroundColor: Colors.cardBackground,
+    backgroundColor: '#FFFFFF',
     borderRadius: 12,
     padding: 16,
     color: Colors.text,
@@ -227,6 +248,19 @@ const styles = StyleSheet.create({
   saveBtnPressed: {
     opacity: 0.9,
     transform: [{ scale: 0.98 }],
+  },
+  viewEntriesBtn: {
+    alignItems: 'center',
+    borderColor: Colors.border,
+    borderRadius: 14,
+    borderWidth: 1,
+    marginTop: 12,
+    paddingVertical: 14,
+  },
+  viewEntriesText: {
+    color: Colors.primary,
+    fontSize: 15,
+    fontWeight: '700' as const,
   },
   saveBtnText: {
     fontSize: 16,

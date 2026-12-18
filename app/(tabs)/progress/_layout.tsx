@@ -1,6 +1,6 @@
 import { Redirect, Stack } from "expo-router";
 import { defaultStackScreenOptions } from "../../../constants/theme";
-import { TabHeaderActions } from "../../../components/TabHeaderActions";
+
 import { getStrictRedirectTarget } from "../../../utils/legacyRoutes";
 
 export default function ProgressLayout() {
@@ -18,8 +18,8 @@ export default function ProgressLayout() {
       <Stack.Screen
         name="index"
         options={{
-          title: "Progress",
-          headerRight: () => <TabHeaderActions />,
+          title: "Progress", headerShown: false,
+
         }}
       />
     </Stack>

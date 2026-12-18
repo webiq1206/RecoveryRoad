@@ -22,7 +22,14 @@
         "backgroundColor": "#0a0f1a"
       },
       "package": "com.webiq.recoveryroad",
-      "softwareKeyboardLayoutMode": "resize"
+      "softwareKeyboardLayoutMode": "resize",
+      "blockedPermissions": [
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_MEDIA_VIDEO",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ],
+      "versionCode": 18
     },
     "web": {
       "favicon": "./assets/images/favicon.png"
@@ -74,6 +81,14 @@
         {
           "icon": "./assets/images/app-icon.png",
           "color": "#0a0f1a"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow RecoveryRoad to use a photo you select for a private reminder.",
+          "cameraPermission": "Allow RecoveryRoad to take a photo for a private reminder.",
+          "microphonePermission": false
         }
       ]
     ],

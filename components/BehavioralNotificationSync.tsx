@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 import Constants from 'expo-constants';
-import { useCheckin } from '../core/domains/useCheckin';
 import { useUser } from '../core/domains/useUser';
 import { useEngagement } from '../providers/EngagementProvider';
 import { useNotifications } from '../providers/NotificationProvider';
-import { useRiskPrediction } from '../providers/RiskPredictionProvider';
+import { useQuickCheckInStore } from '../stores/useQuickCheckInStore';
+import { addDaysToDateKey, getLocalDateKey } from '../utils/checkInDate';
+import type { DailyCheckIn } from '../types';
+
+const retiredDetailedEntries: DailyCheckIn[] = [];
 
 const isExpoGo = Constants.executionEnvironment === 'storeClient';
 
@@ -19,10 +22,18 @@ const TICK_MS = 60_000;
 export function BehavioralNotificationSync() {
   const { evaluateBehavioralTriggers, isPermissionGranted } = useNotifications();
   const { notificationPreferences, streak } = useEngagement();
-  const { riskCategory } = useRiskPrediction();
   const { daysSober } = useUser();
-  const { checkIns } = useCheckin();
   const [tick, setTick] = useState(0);
+  const quickEntries = useQuickCheckInStore(s=>s.entries);
+  const loadQuick = useQuickCheckInStore(s=>s.load);
+  useEffect(()=>{
+    if (Platform.OS !== 'web' && !isExpoGo && notificationPreferences?.enabled && isPermissionGranted) {
+      void loadQuick().catch(()=>{});
+    }
+  },[notificationPreferences?.enabled,isPermissionGranted,loadQuick]);
+  const todayKey = getLocalDateKey();
+  const lastQuickDay = quickEntries.reduce((last,entry)=>entry.day<=todayKey && entry.day>last ? entry.day : last,'');
+  const quickCheckInOverdue = notificationPreferences?.riskBasedAlerts === true && !!lastQuickDay && lastQuickDay < addDaysToDateKey(todayKey,-1);
 
   useEffect(() => {
     if (Platform.OS === 'web' || isExpoGo) return;
@@ -42,11 +53,15 @@ export function BehavioralNotificationSync() {
 
   const prefs = useMemo(
     () => ({
-      riskBasedAlerts: notificationPreferences?.riskBasedAlerts !== false,
+      riskBasedAlerts: false,
+      quickCheckInOverdue,
+      morningCheckin: false, // The device schedules the chosen Daily Check-in time separately.
+      eveningReflection: notificationPreferences?.eveningReflection !== false,
       milestoneReminders: notificationPreferences?.milestoneReminders !== false,
     }),
     [
-      notificationPreferences?.riskBasedAlerts,
+      quickCheckInOverdue,
+      notificationPreferences?.eveningReflection,
       notificationPreferences?.milestoneReminders,
     ],
   );
@@ -60,8 +75,8 @@ export function BehavioralNotificationSync() {
   useEffect(() => {
     if (!shouldEvaluate) return;
     void evaluateBehavioralTriggers(
-      checkIns,
-      riskCategory,
+      retiredDetailedEntries,
+      'low',
       currentStreak,
       daysSober,
       quietStart,
@@ -71,8 +86,6 @@ export function BehavioralNotificationSync() {
   }, [
     shouldEvaluate,
     evaluateBehavioralTriggers,
-    checkIns,
-    riskCategory,
     currentStreak,
     daysSober,
     quietStart,

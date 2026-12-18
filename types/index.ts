@@ -52,6 +52,8 @@ export interface UserProfile {
   name: string;
   addictions: string[];
   soberDate: string;
+  dailyPledgeText?: string;
+  dateFormat?: import('../utils/recoveryDateFormat').RecoveryDateFormat;
   /** Money spent on addiction per day (onboarding + profile "Money Spent Daily"). */
   dailySavings: number;
   /** Time spent on addiction per day in hours (shown as “N hour(s)/day” on profile). */
@@ -66,7 +68,8 @@ export interface Pledge {
   id: string;
   date: string;
   completed: boolean;
-  feeling: number;
+  feeling?: number;
+  statement?: string;
   note: string;
 }
 
@@ -583,6 +586,7 @@ export interface EngagementData {
 export interface NotificationPreferences {
   enabled: boolean;
   morningCheckin: boolean;
+  dailyCheckInTime?: string;
   eveningReflection: boolean;
   riskBasedAlerts: boolean;
   milestoneReminders: boolean;

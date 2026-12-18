@@ -217,6 +217,7 @@ export const [NotificationProvider, useNotifications] = createContextHook(() => 
   const queryClient = useQueryClient();
   const [state, setState] = useState<BehavioralNotificationState>(DEFAULT_STATE);
   const stateRef = useRef(state);
+  const sendingRef = useRef(false);
   const appStateRef = useRef(AppState.currentState);
   const evaluationTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -438,38 +439,43 @@ export const [NotificationProvider, useNotifications] = createContextHook(() => 
     }
 
     const message = template.messages[Math.floor(Math.random() * template.messages.length)];
-    const notifId = await scheduleLocalNotification(template.title, message);
+    if (sendingRef.current) return null;
+    sendingRef.current = true;
+    try {
+      const notifId = await scheduleLocalNotification(template.title, message);
+      if (!notifId) return null;
+      const current = stateRef.current;
+      const now = new Date().toISOString();
+      const today = getToday();
 
-    if (!notifId) return null;
+      const record: BehavioralNotificationRecord = {
+        id: notifId,
+        trigger,
+        title: template.title,
+        message,
+        priority: template.priority,
+        scheduledAt: now,
+        deliveredAt: now,
+        interactedAt: '',
+        dismissed: false,
+        tapped: false,
+      };
 
-    const now = new Date().toISOString();
-    const today = getToday();
+      const history = [record, ...current.history].slice(0, 100);
+      const freq: NotificationFrequencyState = {
+        ...current.frequency,
+        todayCount: (current.frequency.todayDate === today ? current.frequency.todayCount : 0) + 1,
+        todayDate: today,
+        lastSentAt: now,
+      };
 
-    const record: BehavioralNotificationRecord = {
-      id: notifId,
-      trigger,
-      title: template.title,
-      message,
-      priority: template.priority,
-      scheduledAt: now,
-      deliveredAt: now,
-      interactedAt: '',
-      dismissed: false,
-      tapped: false,
-    };
-
-    const history = [record, ...state.history].slice(0, 100);
-    const freq: NotificationFrequencyState = {
-      ...state.frequency,
-      todayCount: (state.frequency.todayDate === today ? state.frequency.todayCount : 0) + 1,
-      todayDate: today,
-      lastSentAt: now,
-    };
-
-    save({ ...state, history, frequency: freq });
-    console.log('[Notifications] Sent:', trigger, '-', template.title, '-', message);
-    return record;
-  }, [state, save, canSendNotification]);
+      const next = { ...current, history, frequency: freq,
+        ...(trigger === 'missed_checkin' ? {lastMissedCheckinAlert: now} : {}) };
+      stateRef.current = next;
+      save(next);
+      return record;
+    } finally { sendingRef.current = false; }
+  }, [save, canSendNotification]);
 
   const evaluateBehavioralTriggers = useCallback(async (
     checkIns: DailyCheckIn[],
@@ -478,7 +484,7 @@ export const [NotificationProvider, useNotifications] = createContextHook(() => 
     daysSober: number,
     quietHoursStart: number = 22,
     quietHoursEnd: number = 7,
-    prefs: { riskBasedAlerts?: boolean; milestoneReminders?: boolean } = {},
+    prefs: { riskBasedAlerts?: boolean; milestoneReminders?: boolean; morningCheckin?: boolean; eveningReflection?: boolean; quickCheckInOverdue?: boolean } = {},
   ) => {
     const intensityConfig = NOTIFICATION_INTENSITY_CONFIG[state.intensity as NotificationIntensity];
     if (!intensityConfig) return;
@@ -531,6 +537,12 @@ export const [NotificationProvider, useNotifications] = createContextHook(() => 
       }
     }
 
+    if (intensityConfig.enableMissedCheckinNudge && prefs.quickCheckInOverdue
+      && hoursSince(state.lastMissedCheckinAlert) >= 24) {
+      const didSend = await sendBehavioralNotification('missed_checkin', quietHoursStart, quietHoursEnd);
+      if (didSend) return;
+    }
+
     if (intensityConfig.enableMissedCheckinNudge) {
       const lastCheckIn = checkIns.length > 0
         ? [...checkIns].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0]
@@ -573,7 +585,7 @@ export const [NotificationProvider, useNotifications] = createContextHook(() => 
     }
 
     if (intensityConfig.enableMorningEvening) {
-      if (hour >= 7 && hour <= 9) {
+      if (prefs.morningCheckin !== false && hour >= 7 && hour <= 9) {
         const alreadySentMorning = state.history.some(
           h => h.trigger === 'morning_anchor' && h.scheduledAt.startsWith(today)
         );
@@ -582,7 +594,7 @@ export const [NotificationProvider, useNotifications] = createContextHook(() => 
           return;
         }
       }
-      if (hour >= 20 && hour <= 21) {
+      if (prefs.eveningReflection !== false && hour >= 20 && hour <= 21) {
         const alreadySentEvening = state.history.some(
           h => h.trigger === 'evening_wind_down' && h.scheduledAt.startsWith(today)
         );

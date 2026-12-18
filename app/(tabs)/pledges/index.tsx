@@ -9,7 +9,9 @@ import Colors from '../../../constants/colors';
 import { useUser } from '../../../core/domains/useUser';
 import { usePledges } from '../../../core/domains/usePledges';
 import { MOOD_EMOJIS, MOOD_LABELS } from '../../../constants/milestones';
+import { getPledgeText } from '../../../utils/dailyPledge';
 import { Pledge } from '../../../types';
+import { formatRecoveryDate } from '../../../utils/recoveryDateFormat';
 import { getGuidanceDateKey } from '../../../utils/checkInDate';
 
 export default function PledgesScreen() {
@@ -37,6 +39,7 @@ export default function PledgesScreen() {
       id: Date.now().toString(),
       date: pledgeDay,
       completed: true,
+      statement: getPledgeText(profile.dailyPledgeText),
       feeling: selectedMood,
       note: note.trim(),
     };
@@ -46,7 +49,7 @@ export default function PledgesScreen() {
       Animated.spring(scaleAnim, { toValue: 1.1, useNativeDriver: true, tension: 100, friction: 5 }),
       Animated.spring(scaleAnim, { toValue: 1, useNativeDriver: true, tension: 80, friction: 8 }),
     ]).start();
-  }, [selectedMood, note, addPledge]);
+  }, [selectedMood, note, addPledge, profile.dailyPledgeText]);
 
   const recentPledges = pledges.slice(0, 7);
 
@@ -87,12 +90,12 @@ export default function PledgesScreen() {
             </View>
             <Text style={styles.completedLabel}>Pledge Complete</Text>
             <Text style={styles.completedStatement} testID="pledge-statement-complete">
-              You committed to being free from {profile.addictions?.length > 0 ? profile.addictions.join(', ') : 'your addiction'} today
+              {todayPledge.statement ?? 'You accepted your pledge for today.'}
             </Text>
-            <View style={styles.completedMood}>
+            {todayPledge.feeling !== undefined && <View style={styles.completedMood}>
               <Text style={styles.moodEmoji}>{MOOD_EMOJIS[todayPledge.feeling - 1]}</Text>
               <Text style={styles.moodText}>Feeling {MOOD_LABELS[todayPledge.feeling - 1]}</Text>
-            </View>
+            </View>}
             {todayPledge.note ? (
               <Text style={styles.completedNote}>"{todayPledge.note}"</Text>
             ) : null}
@@ -108,10 +111,10 @@ export default function PledgesScreen() {
         {recentPledges.map((pledge) => (
           <View key={pledge.id} style={styles.historyItem}>
             <View style={styles.historyLeft}>
-              <Text style={styles.historyEmoji}>{MOOD_EMOJIS[pledge.feeling - 1]}</Text>
+              <Text style={styles.historyEmoji}>{pledge.feeling === undefined ? '✓' : MOOD_EMOJIS[pledge.feeling - 1]}</Text>
               <View>
                 <Text style={styles.historyDate}>
-                  {new Date(pledge.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
+                  {formatRecoveryDate(pledge.date, profile.dateFormat)}
                 </Text>
                 {pledge.note ? <Text style={styles.historyNote} numberOfLines={1}>{pledge.note}</Text> : null}
               </View>
@@ -146,7 +149,7 @@ export default function PledgesScreen() {
         </View>
         <Text style={styles.pledgeHeroLabel}>Today's Pledge</Text>
         <Text style={styles.pledgeHeroStatement} testID="pledge-statement">
-          I pledge to stay free from {profile.addictions?.length > 0 ? profile.addictions.join(', ') : 'my addiction'} today
+          {getPledgeText(profile.dailyPledgeText)}
         </Text>
       </LinearGradient>
 

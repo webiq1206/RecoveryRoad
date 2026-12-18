@@ -155,7 +155,7 @@ function buildDailySteps(options: {
       number: 1,
       title: 'Start on Today',
       description:
-        'Use the Today tab for morning, afternoon, and evening check-ins. Each one updates your stability picture. Review your recovery stability readout and follow any suggested next step—small actions add up.',
+        'Open Daily Check-in from Today. Log what feels useful and skip the rest. Visit Progress to see your entries and recap over time.',
       icon: <Sun size={16} color="#FFB347" />,
       color: '#FFB347',
     },
@@ -200,7 +200,7 @@ function buildDailySteps(options: {
       number: 7,
       title: 'Evening wrap-up and safety',
       description:
-        'Finish an evening check-in on Today when you can. If stress or urges rise at any time, open Crisis Mode early or use Quick Coping Tools (from Profile under Help) for breathing, urge support, and grounding.',
+        'Finish an evening check-in on Today when you can. If stress or urges rise at any time, open Crisis Mode early or use Urge Suppressor (at the top of Tools) for breathing, urge support, and grounding.',
       icon: <Moon size={16} color="#5C6BC0" />,
       color: '#5C6BC0',
     },
@@ -292,13 +292,13 @@ export default function HowToUseScreen() {
           <Text style={styles.bodyText}>
             Your profile and app settings live off the main tab bar. On Today and other main screens, use the icons
             at the top right: open Profile for sobriety date, notifications, subscription, and Help—including this
-            guide, why stability matters, and Quick Coping Tools. Use Settings for security, privacy, and app preferences.
+            guide, why stability matters, and Urge Suppressor. Use Settings for security, privacy, and app preferences.
             Open the Progress tab for stability explainers; Premium unlocks the full Recovery Journey analytics screen.
           </Text>
           <View style={styles.infoCard}>
-            <Text style={styles.infoCardTitle}>Quick Coping Tools</Text>
+            <Text style={styles.infoCardTitle}>Urge Suppressor</Text>
             <Text style={styles.infoCardText}>
-              From Profile, scroll to Help and tap Quick Coping Tools for short exercises sorted by calm, handling
+              On Tools, open Urge Suppressor for short exercises sorted by calm, handling
               urges, and emotional support.
             </Text>
           </View>
@@ -310,7 +310,7 @@ export default function HowToUseScreen() {
           accentColor={Colors.danger}
         >
           <Text style={styles.bodyText}>
-            Crisis Mode is your emergency support system. Activate it whenever you feel cravings intensifying, emotional overwhelm building, or urges becoming hard to manage. You can also open Quick Coping Tools from Profile first if you want a lighter entry point; both paths offer grounding and breathing support.
+            Crisis Mode is your emergency support system. Activate it whenever you feel cravings intensifying, emotional overwhelm building, or urges becoming hard to manage. You can also open Urge Suppressor from Tools first if you want a lighter entry point; both paths offer grounding and breathing support.
           </Text>
           <View style={styles.infoCard}>
             <Text style={styles.infoCardTitle}>When to activate</Text>
@@ -328,43 +328,6 @@ export default function HowToUseScreen() {
             <Text style={styles.infoCardTitle}>Why it works</Text>
             <Text style={styles.infoCardText}>
               Cravings follow a wave pattern - they rise, peak, and pass. Crisis Mode helps you ride the wave without acting on it. Each time you use it, you build stronger neural pathways for self-regulation.
-            </Text>
-          </View>
-        </ExpandableSection>
-
-        <ExpandableSection
-          title="Stability readouts & support tone"
-          icon={<BarChart3 size={18} color="#42A5F5" />}
-          accentColor="#42A5F5"
-        >
-          <Text style={styles.bodyText}>
-            Readouts combine your own check-ins (mood, cravings, sleep, stress, and similar signals) into a wellness-oriented snapshot—not a clinical diagnosis or medical risk assessment. You will see the overview on Today and more detail on Progress.
-          </Text>
-          <View style={styles.factorsList}>
-            <View style={styles.factorItem}>
-              <View style={[styles.factorDot, { backgroundColor: Colors.primary }]} />
-              <Text style={styles.factorText}>Mood and emotional patterns</Text>
-            </View>
-            <View style={styles.factorItem}>
-              <View style={[styles.factorDot, { backgroundColor: '#FF9800' }]} />
-              <Text style={styles.factorText}>Trigger exposure and craving levels</Text>
-            </View>
-            <View style={styles.factorItem}>
-              <View style={[styles.factorDot, { backgroundColor: '#42A5F5' }]} />
-              <Text style={styles.factorText}>Daily engagement and consistency</Text>
-            </View>
-            <View style={styles.factorItem}>
-              <View style={[styles.factorDot, { backgroundColor: '#AB47BC' }]} />
-              <Text style={styles.factorText}>Behavioral patterns over time</Text>
-            </View>
-            <View style={styles.factorItem}>
-              <View style={[styles.factorDot, { backgroundColor: Colors.success }]} />
-              <Text style={styles.factorText}>Sleep quality and stress levels</Text>
-            </View>
-          </View>
-          <View style={[styles.infoCard, { borderColor: '#42A5F520' }]}>
-            <Text style={styles.infoCardText}>
-              When your entries suggest more strain, the app surfaces extra support tools and gentler pacing. That is protective, not punishment—more suggestions simply mean more options to choose from.
             </Text>
           </View>
         </ExpandableSection>
@@ -425,7 +388,7 @@ export default function HowToUseScreen() {
             <View style={styles.guidelineItem}>
               <CheckCircle size={16} color={Colors.success} />
               <Text style={styles.guidelineText}>
-                Activate Crisis Mode early, or use Quick Coping Tools from Profile when stress is climbing.
+                Activate Crisis Mode early, or use Urge Suppressor from Tools when stress is climbing.
               </Text>
             </View>
             <View style={styles.guidelineItem}>

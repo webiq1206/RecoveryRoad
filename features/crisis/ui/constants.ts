@@ -2,11 +2,11 @@
 export const CRISIS_BREATH_MAX_CYCLES = 8;
 
 export const GROUNDING_STEPS = [
-  { count: 5, sense: 'SEE', icon: 'eye', prompt: 'Name 5 things you can see', color: '#4FC3F7' },
-  { count: 4, sense: 'TOUCH', icon: 'hand', prompt: 'Name 4 things you can touch', color: '#81C784' },
-  { count: 3, sense: 'HEAR', icon: 'ear', prompt: 'Name 3 things you can hear', color: '#FFB74D' },
-  { count: 2, sense: 'SMELL', icon: 'flower', prompt: 'Name 2 things you can smell', color: '#CE93D8' },
-  { count: 1, sense: 'TASTE', icon: 'taste', prompt: 'Name 1 thing you can taste', color: '#EF9A9A' },
+  { count: 5, sense: 'SEE', icon: 'eye', prompt: 'Name 5 things you can see', color: '#284BB4' },
+  { count: 4, sense: 'TOUCH', icon: 'hand', prompt: 'Name 4 things you can touch', color: '#14695E' },
+  { count: 3, sense: 'HEAR', icon: 'ear', prompt: 'Name 3 things you can hear', color: '#3F5980' },
+  { count: 2, sense: 'SMELL', icon: 'flower', prompt: 'Name 2 things you can smell', color: '#4A427A' },
+  { count: 1, sense: 'TASTE', icon: 'taste', prompt: 'Name 1 thing you can taste', color: '#6D487B' },
 ] as const;
 
 export const RESET_PROMPTS = [

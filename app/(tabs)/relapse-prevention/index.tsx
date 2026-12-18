@@ -44,21 +44,6 @@ export default function RelapsePreventionTabScreen() {
           <Text style={styles.sectionLabel}>Patterns & triggers</Text>
         </View>
 
-        <Pressable
-          style={({ pressed }) => [styles.card, pressed && styles.pressed]}
-          onPress={() => router.push('/relapse-detection' as any)}
-          testID="open-relapse-detection"
-        >
-          <View style={styles.iconWrap}>
-            <Activity size={18} color={Colors.primary} />
-          </View>
-          <View style={styles.cardTextWrap}>
-            <Text style={styles.cardTitle}>Wellness signals</Text>
-            <Text style={styles.cardSubtitle}>
-              Optional summaries from your check-ins—not diagnosis, treatment, or monitoring.
-            </Text>
-          </View>
-        </Pressable>
 
         <Pressable
           style={({ pressed }) => [styles.card, pressed && styles.pressed]}

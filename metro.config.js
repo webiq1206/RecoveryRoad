@@ -14,7 +14,7 @@ const previousEnhance = config.server?.enhanceMiddleware;
 config.server = config.server ?? {};
 config.server.enhanceMiddleware = (middleware, server) => {
   const next = previousEnhance ? previousEnhance(middleware, server) : middleware;
-  return enhanceWithDevClientCameraBridge(next);
+  return !process.argv.includes("export") ? enhanceWithDevClientCameraBridge(next) : next;
 };
 
 /**

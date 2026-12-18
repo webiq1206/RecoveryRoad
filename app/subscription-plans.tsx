@@ -98,8 +98,9 @@ export default function SubscriptionPlansScreen() {
 
   const handleUpgrade = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    void openPremiumPaywall();
-  }, [openPremiumPaywall]);
+    if (Platform.OS === 'web') router.push({ pathname: '/settings-action', params: { action: 'upgrade' } });
+    else void openPremiumPaywall();
+  }, [openPremiumPaywall, router]);
 
   useFocusEffect(
     useCallback(() => {

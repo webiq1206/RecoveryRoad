@@ -2,6 +2,7 @@ import React from 'react';
 import { Animated, Pressable, ScrollView, Text, View } from 'react-native';
 import { ChevronRight, RotateCcw, Timer } from 'lucide-react-native';
 
+import { CrisisBackdrop } from './CrisisBackdrop';
 import { crisisStyles, CRISIS_COLORS } from './styles';
 
 function formatTime(seconds: number) {
@@ -11,6 +12,7 @@ function formatTime(seconds: number) {
 }
 
 export function CrisisUrgeTimerStep(props: {
+  companion?: React.ReactNode;
   fadeAnim: Animated.Value;
   slideAnim: Animated.Value;
   pulseAnim: Animated.Value;
@@ -34,9 +36,12 @@ export function CrisisUrgeTimerStep(props: {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        <Text style={crisisStyles.stepLabel}>Ride The Wave</Text>
-        <Text style={[crisisStyles.stepHint, crisisStyles.crisisStepFitHint]}>Cravings peak then fade</Text>
+        <Text accessibilityRole="header" style={[crisisStyles.stepLabel, crisisStyles.stepNoMargin]}>Ride The Wave</Text>
+        <Text style={[crisisStyles.stepHint, crisisStyles.stepTextSpacing]}>Cravings peak then fade</Text>
+        {props.companion}
 
+        <View style={[crisisStyles.featurePanel, crisisStyles.wavePanel, crisisStyles.stepNoMargin]}>
+        <CrisisBackdrop tone="teal" />
         <Animated.View
           style={[crisisStyles.crisisUrgeTimerCircleCompact, { transform: [{ scale: urgeRunning ? pulseAnim : 1 }] }]}
         >
@@ -50,6 +55,8 @@ export function CrisisUrgeTimerStep(props: {
           <View style={[crisisStyles.urgeProgressFill, { width: `${progress * 100}%` }]} />
         </View>
         <Text style={crisisStyles.crisisUrgeProgressLabelCompact}>Most urges fade within 10-15 minutes</Text>
+
+        </View>
 
         {!urgeRunning ? (
           <Pressable
@@ -78,7 +85,7 @@ export function CrisisUrgeTimerStep(props: {
         <Pressable
           style={({ pressed }) => [
             crisisStyles.continueBtn,
-            { marginTop: 8 },
+            crisisStyles.stepNoMargin,
             pressed && { opacity: 0.7 },
           ]}
           onPress={onContinue}

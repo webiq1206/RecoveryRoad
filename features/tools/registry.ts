@@ -10,7 +10,7 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
     recommendedContexts: ['daily_guidance'],
     excludeFromCrisisStepFlow: true,
     icon: { key: 'heart' },
-    route: { href: '/crisis-mode' },
+    route: { href: '/tools/breathing' },
   },
   {
     id: 'breathing',

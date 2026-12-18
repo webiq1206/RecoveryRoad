@@ -1,3 +1,4 @@
+import { recoveryDays } from '../utils/previewRecovery';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
@@ -58,7 +59,7 @@ function computeDaysBetween(fromISO: string, toISO: string): number {
 
 function computeDaysSober(profile: UserProfile | null, now = new Date()): number {
   if (!profile?.soberDate) return 0;
-  return computeDaysBetween(profile.soberDate, now.toISOString());
+  return recoveryDays(profile.soberDate, now) ?? 0;
 }
 
 function computeStreakLength(relapseLogs: TimelineEvent[], now = new Date()): number {

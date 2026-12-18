@@ -57,7 +57,7 @@ export interface PeriodConfigData {
 }
 
 export const PERIOD_CONFIG_DATA: Record<CheckInTimeOfDay, PeriodConfigData> = {
-  morning: { label: 'Morning', color: '#FFC107', greeting: 'Good morning' },
-  afternoon: { label: 'Afternoon', color: '#FF6B35', greeting: 'Good afternoon' },
-  evening: { label: 'Evening', color: '#7C8CF8', greeting: 'Good evening' },
+  morning: { label: 'Morning', color: '#284BB4', greeting: 'Good morning' },
+  afternoon: { label: 'Afternoon', color: '#14695E', greeting: 'Good afternoon' },
+  evening: { label: 'Evening', color: '#4A427A', greeting: 'Good evening' },
 };

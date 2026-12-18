@@ -20,7 +20,7 @@ export function RebuildConfidenceSection(props: {
           <Text style={styles.sectionSubtitle}>Celebrate how far you've come</Text>
         </View>
         <TouchableOpacity style={styles.addButton} onPress={onOpenAddMilestone} activeOpacity={0.7}>
-          <Plus size={18} color={Colors.text} />
+          <Plus size={18} color="#FFFFFF" />
         </TouchableOpacity>
       </View>
 
@@ -34,7 +34,7 @@ export function RebuildConfidenceSection(props: {
         milestones.map((m, i) => (
           <View key={m.id} style={styles.milestoneCard}>
             <View style={styles.milestoneIcon}>
-              <Star size={18} color={Colors.accentWarm} />
+              <Star size={18} color={Colors.primary} />
             </View>
             <View style={styles.milestoneContent}>
               <Text style={styles.milestoneTitle}>{m.title}</Text>

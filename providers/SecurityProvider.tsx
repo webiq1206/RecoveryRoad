@@ -1,7 +1,7 @@
 import createContextHook from '@nkzw/create-context-hook';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useState, useEffect, useLayoutEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from 'react';
 import { Platform, AppState } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import {
@@ -20,6 +20,7 @@ import {
   hashData,
   secureSetJSON,
   secureGetJSON,
+  secureDelete,
 } from '../utils/secureStorage';
 import { registerAccountDeletionResetHandler } from '../core/accountDeletionReset';
 
@@ -115,14 +116,20 @@ export const [SecurityProvider, useSecurity] = createContextHook(() => {
     },
   });
 
+  const storageQueue = useRef<Promise<unknown>>(Promise.resolve());
+  const enqueue = useCallback(<T,>(write: () => Promise<T>): Promise<T> => {
+    const next = storageQueue.current.then(write);
+    storageQueue.current = next.catch(() => {});
+    return next;
+  }, []);
   const saveMutation = useMutation({
-    mutationFn: async (data: { settings: SecuritySettings; audit: AuditLogEntry[] }) => {
+    mutationFn: (data: { settings: SecuritySettings; audit: AuditLogEntry[] }) => enqueue(async () => {
       await Promise.all([
         secureSetJSON(STORAGE_KEYS.SECURITY_SETTINGS, data.settings),
         secureSetJSON(STORAGE_KEYS.AUDIT_LOG, data.audit.slice(-MAX_AUDIT_LOG_SIZE)),
       ]);
       return data;
-    },
+    }),
   });
 
   // Apply stored security settings before paint so we never mount the main stack “unlocked”
@@ -367,11 +374,12 @@ export const [SecurityProvider, useSecurity] = createContextHook(() => {
     }
   }, [settings.isAuthEnabled, addAuditEntry]);
 
-  const clearAuditLog = useCallback(() => {
+  const clearAuditLog = useCallback(async () => {
+    await queryClient.cancelQueries({ queryKey: ['audit_log'] });
+    await enqueue(() => secureDelete(STORAGE_KEYS.AUDIT_LOG, true));
+    queryClient.setQueryData<AuditLogEntry[]>(['audit_log'], []);
     setAuditLog([]);
-    secureSetJSON(STORAGE_KEYS.AUDIT_LOG, []);
-    addAuditEntry('data_delete', 'Audit log cleared', true);
-  }, [addAuditEntry]);
+  }, [enqueue, queryClient]);
 
   const getSecuritySummary = useMemo(() => {
     const totalAuditEntries = auditLog.length;

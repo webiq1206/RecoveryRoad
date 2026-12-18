@@ -21,6 +21,7 @@ import { KeyboardDoneBar } from '../../../components/KeyboardDoneBar';
 import { User, Shield, Target, TrendingUp, Bell, BellOff, Lock, Unlock, MessageCircle, ChevronRight, Sparkles, Clock, Heart, AlertTriangle, Sun, Moon as MoonIcon, ShieldAlert, Award, Crown, RotateCcw, Calendar, DollarSign, BookOpen, Check, X, Scale, Gauge, PauseCircle, PlayCircle, Activity } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import Colors from '../../../constants/colors';
+import { formatRecoveryDate } from '../../../utils/recoveryDateFormat';
 import { useUser } from '../../../core/domains/useUser';
 import { useAppMeta } from '../../../core/domains/useAppMeta';
 import { useEngagement } from '../../../providers/EngagementProvider';
@@ -238,7 +239,8 @@ export default function ProfileScreen() {
 
   const handleOpenDateModal = useCallback(() => {
     Haptics.selectionAsync();
-    const d = new Date(profile.soberDate);
+    const stored = new Date(profile.soberDate);
+    const d = Number.isNaN(stored.getTime()) ? new Date() : stored;
     setTempMonth(d.getMonth());
     setTempDay(d.getDate());
     setTempYear(d.getFullYear());
@@ -282,7 +284,7 @@ export default function ProfileScreen() {
                     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
                     await resetAllData();
                     queryClient.clear();
-                    router.replace('/onboarding' as any);
+                    router.replace('/welcome' as any);
                   },
                 },
               ],
@@ -293,12 +295,7 @@ export default function ProfileScreen() {
     );
   }, [resetAllData, queryClient, router]);
 
-  const soberDate = new Date(profile.soberDate);
-  const formattedSoberDate = soberDate.toLocaleDateString('en-US', {
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-  });
+  const formattedSoberDate = formatRecoveryDate(profile.soberDate, profile.dateFormat) || 'Not set';
 
   const progressWidth = stageProgress.interpolate({
     inputRange: [0, 1],
@@ -675,31 +672,12 @@ export default function ProfileScreen() {
             <Text style={styles.settingLabel}>
               How to Use {BRAND.appName}
             </Text>
-            <Text style={styles.settingValue}>Daily flow, stability readouts, and guides</Text>
+            <Text style={styles.settingValue}>Daily Check-in, Tools, and guides</Text>
           </View>
         </View>
         <ChevronRight size={16} color={Colors.textMuted} />
       </Pressable>
 
-      <Pressable
-        style={({ pressed }) => [styles.settingRow, pressed && { opacity: 0.85 }]}
-        onPress={() => {
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-          router.push('/why-stability-important' as any);
-        }}
-        testID="why-stability-important-link"
-      >
-        <View style={styles.settingLeft}>
-          <View style={[styles.settingIcon, { backgroundColor: 'rgba(46,196,182,0.12)' }]}>
-            <Gauge size={17} color={Colors.primary} />
-          </View>
-          <View style={styles.settingTextColumn}>
-            <Text style={styles.settingLabel}>Why is Stability Important?</Text>
-            <Text style={styles.settingValue}>Stability, recovery, and how this app uses your check-ins</Text>
-          </View>
-        </View>
-        <ChevronRight size={16} color={Colors.textMuted} />
-      </Pressable>
 
       <Pressable
         style={({ pressed }) => [styles.settingRow, pressed && { opacity: 0.85 }]}
@@ -714,7 +692,7 @@ export default function ProfileScreen() {
             <Sparkles size={17} color="#AB47BC" />
           </View>
           <View style={styles.settingTextColumn}>
-            <Text style={styles.settingLabel}>Quick Coping Tools</Text>
+            <Text style={styles.settingLabel}>Urge Suppressor</Text>
             <Text style={styles.settingValue}>Breathing, urge timer, and quick coping tools</Text>
           </View>
         </View>

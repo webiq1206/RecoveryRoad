@@ -1,3 +1,4 @@
+import { recoveryDays } from '../../utils/previewRecovery';
 import type { PrivacyControls, UserProfile } from '../../types';
 
 export interface UserDomainState {
@@ -16,9 +17,7 @@ export interface UserDomainCommands {
 export type UserDomain = UserDomainState & UserDomainCommands;
 
 export function selectDaysSober(profile: UserProfile, now = new Date()): number {
-  const soberDate = new Date(profile.soberDate);
-  const diffMs = now.getTime() - soberDate.getTime();
-  return Math.max(0, Math.floor(diffMs / 86400000));
+  return recoveryDays(profile.soberDate, now) ?? 0;
 }
 
 export function selectIsOnboarded(profile: UserProfile): boolean {

@@ -1,11 +1,14 @@
-import React, { useState, useMemo, useRef, type ComponentType } from 'react';
-import { View, Text, StyleSheet, Pressable, ScrollView } from 'react-native';
+import { MyWhyShortcut } from '../components/MyWhy';
+import React, { useState, useMemo, useRef, useCallback, type ComponentType } from 'react';
+import { View, Text, StyleSheet, Pressable, ScrollView, Platform } from 'react-native';
 import { ScreenScrollView } from '../components/ScreenScrollView';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
+import { PreviewButton } from '../components/PreviewRecoveryUI';
 import * as Haptics from 'expo-haptics';
 import { HeartCrack, Target, Brain, Shield, Users, ArrowRight } from 'lucide-react-native';
 
+import { slipTones } from '../constants/fieldGuideToolTones';
 import Colors from '../constants/colors';
 import { useRelapse } from '../core/domains/useRelapse';
 import { useAppStore } from '../stores/useAppStore';
@@ -166,6 +169,24 @@ export default function RelapseRecoveryScreen() {
   const [hasLogged, setHasLogged] = useState(false);
   const scrollRef = useRef<ScrollView>(null);
   const scrollToStepsAfterSubmitRef = useRef(false);
+  const stepsY = useRef<number | null>(null);
+  useFocusEffect(useCallback(() => {
+    if (!hasLogged) return;
+    const revealSteps = () => {
+      if (Platform.OS === 'web' && typeof document !== 'undefined') {
+        const steps = document.querySelector('[data-testid="stumble-next-steps"]');
+        if (steps?.getClientRects().length) {
+          steps.scrollIntoView({block:'start', behavior:'instant'});
+          return;
+        }
+      }
+      if (stepsY.current !== null) scrollRef.current?.scrollTo({ y: Math.max(0, stepsY.current - 12), animated: false });
+    };
+    const frame = requestAnimationFrame(revealSteps);
+    // Web modal transitions can restore their saved scroll position after the next frame.
+    const restore = Platform.OS === 'web' ? setTimeout(revealSteps, 360) : undefined;
+    return () => { cancelAnimationFrame(frame); if (restore) clearTimeout(restore); };
+  }, [hasLogged]));
 
   const canSubmit = useMemo(
     () =>
@@ -231,13 +252,14 @@ export default function RelapseRecoveryScreen() {
     if (router.canGoBack()) {
       router.back();
     } else {
-      router.replace('/rebuild' as any);
+      router.replace('/(tabs)/today');
     }
   };
 
   return (
-    <View style={[styles.wrapper, { paddingTop: insets.top, paddingBottom: insets.bottom + 12 }]}>
+    <View testID="fg-log-slip" style={[styles.wrapper, { paddingTop: insets.top, paddingBottom: insets.bottom + 12 }]}>
       <ScreenScrollView
+        scrollToTopOnFocus={!hasLogged}
         ref={scrollRef}
         style={styles.scroll}
         contentContainerStyle={styles.content}
@@ -246,12 +268,12 @@ export default function RelapseRecoveryScreen() {
         <View style={styles.headerIconWrap}>
           <HeartCrack size={32} color={Colors.danger} />
         </View>
-        <Text style={styles.title}>This doesn&apos;t erase your work.</Text>
+        <Text accessibilityRole="header" style={styles.title}>Log a Slip</Text>
         <Text style={styles.subtitle}>
-          A setback is data, not a verdict. Let&apos;s understand what happened and choose the next right step.
+          This doesn&apos;t erase your work. Let&apos;s understand what happened and choose a next step.
         </Text>
 
-            <Text style={styles.sectionLabel}>What happened</Text>
+            <View style={styles.questionCard}><Text accessibilityRole="header" style={styles.sectionLabel}>What happened</Text>
             <View style={styles.pillGrid}>
               {WHAT_HAPPENED.map((item) => {
                 const active = item.id === selectedWhatHappened;
@@ -264,17 +286,20 @@ export default function RelapseRecoveryScreen() {
                       pressed && styles.pillPressed,
                     ]}
                     onPress={() => setSelectedWhatHappened(item.id)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
+                    {...(Platform.OS === 'web' ? { 'aria-pressed': active } : {})}
                     testID={`relapse-what-${item.id}`}
                   >
                     <Text style={[styles.pillLabel, active && styles.pillLabelActive]}>
-                      {item.label}
+                      {active ? '✓ ' : ''}{item.label}
                     </Text>
                   </Pressable>
                 );
               })}
-            </View>
+            </View></View>
 
-            <Text style={[styles.sectionLabel, { marginTop: 24 }]}>When</Text>
+            <View style={styles.questionCard}><Text accessibilityRole="header" style={styles.sectionLabel}>When</Text>
         <View style={styles.pillGrid}>
           {WHEN_OPTIONS.map((item) => {
             const active = item.id === selectedWhen;
@@ -287,17 +312,20 @@ export default function RelapseRecoveryScreen() {
                   pressed && styles.pillPressed,
                 ]}
                 onPress={() => setSelectedWhen(item.id)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                {...(Platform.OS === 'web' ? { 'aria-pressed': active } : {})}
                 testID={`relapse-when-${item.id}`}
               >
                 <Text style={[styles.pillLabel, active && styles.pillLabelActive]}>
-                  {item.label}
+                  {active ? '✓ ' : ''}{item.label}
                 </Text>
               </Pressable>
             );
           })}
-        </View>
+        </View></View>
 
-        <Text style={[styles.sectionLabel, { marginTop: 24 }]}>Where</Text>
+        <View style={styles.questionCard}><Text accessibilityRole="header" style={styles.sectionLabel}>Where</Text>
         <View style={styles.pillGrid}>
           {WHERE_OPTIONS.map((item) => {
             const active = item.id === selectedWhere;
@@ -310,17 +338,20 @@ export default function RelapseRecoveryScreen() {
                   pressed && styles.pillPressed,
                 ]}
                 onPress={() => setSelectedWhere(item.id)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                {...(Platform.OS === 'web' ? { 'aria-pressed': active } : {})}
                 testID={`relapse-where-${item.id}`}
               >
                 <Text style={[styles.pillLabel, active && styles.pillLabelActive]}>
-                  {item.label}
+                  {active ? '✓ ' : ''}{item.label}
                 </Text>
               </Pressable>
             );
           })}
-        </View>
+        </View></View>
 
-        <Text style={[styles.sectionLabel, { marginTop: 24 }]}>Were you</Text>
+        <View style={styles.questionCard}><Text accessibilityRole="header" style={styles.sectionLabel}>Were you</Text>
         <View style={styles.pillGrid}>
           {WERE_YOU_OPTIONS.map((item) => {
             const active = item.id === selectedWereYou;
@@ -333,18 +364,21 @@ export default function RelapseRecoveryScreen() {
                   pressed && styles.pillPressed,
                 ]}
                 onPress={() => setSelectedWereYou(item.id)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                {...(Platform.OS === 'web' ? { 'aria-pressed': active } : {})}
                 testID={`relapse-wereyou-${item.id}`}
               >
                 <Text style={[styles.pillLabel, active && styles.pillLabelActive]}>
-                  {item.label}
+                  {active ? '✓ ' : ''}{item.label}
                 </Text>
               </Pressable>
             );
           })}
-        </View>
+        </View></View>
 
-        <Text style={[styles.sectionLabel, { marginTop: 24 }]}>
-          What triggered your setback
+        <View style={styles.questionCard}><Text accessibilityRole="header" style={styles.sectionLabel}>
+          What triggered the slip?
         </Text>
         <View style={styles.pillGrid}>
           {TRIGGERS.map((trigger) => {
@@ -358,17 +392,20 @@ export default function RelapseRecoveryScreen() {
                   pressed && styles.pillPressed,
                 ]}
                 onPress={() => setSelectedTrigger(trigger.id)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                {...(Platform.OS === 'web' ? { 'aria-pressed': active } : {})}
                 testID={`relapse-trigger-${trigger.id}`}
               >
                 <Text style={[styles.pillLabel, active && styles.pillLabelActive]}>
-                  {trigger.label}
+                  {active ? '✓ ' : ''}{trigger.label}
                 </Text>
               </Pressable>
             );
           })}
-        </View>
+        </View></View>
 
-        <Text style={[styles.sectionLabel, { marginTop: 24 }]}>
+        <View style={styles.questionCard}><Text accessibilityRole="header" style={styles.sectionLabel}>
           What were you thinking
         </Text>
         <View style={styles.pillGrid}>
@@ -383,17 +420,20 @@ export default function RelapseRecoveryScreen() {
                   pressed && styles.pillPressed,
                 ]}
                 onPress={() => setSelectedThinking(item.id)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                {...(Platform.OS === 'web' ? { 'aria-pressed': active } : {})}
                 testID={`relapse-thinking-${item.id}`}
               >
                 <Text style={[styles.pillLabel, active && styles.pillLabelActive]}>
-                  {item.label}
+                  {active ? '✓ ' : ''}{item.label}
                 </Text>
               </Pressable>
             );
           })}
-        </View>
+        </View></View>
 
-        <Text style={[styles.sectionLabel, { marginTop: 24 }]}>
+        <View style={styles.questionCard}><Text accessibilityRole="header" style={styles.sectionLabel}>
           What happened during
         </Text>
         <View style={styles.pillGrid}>
@@ -408,17 +448,20 @@ export default function RelapseRecoveryScreen() {
                   pressed && styles.pillPressed,
                 ]}
                 onPress={() => setSelectedDuring(item.id)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                {...(Platform.OS === 'web' ? { 'aria-pressed': active } : {})}
                 testID={`relapse-during-${item.id}`}
               >
                 <Text style={[styles.pillLabel, active && styles.pillLabelActive]}>
-                  {item.label}
+                  {active ? '✓ ' : ''}{item.label}
                 </Text>
               </Pressable>
             );
           })}
-        </View>
+        </View></View>
 
-        <Text style={[styles.sectionLabel, { marginTop: 24 }]}>
+        <View style={styles.questionCard}><Text accessibilityRole="header" style={styles.sectionLabel}>
           After have you
         </Text>
         <View style={styles.pillGrid}>
@@ -433,17 +476,20 @@ export default function RelapseRecoveryScreen() {
                   pressed && styles.pillPressed,
                 ]}
                 onPress={() => setSelectedAfterHaveYou(item.id)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                {...(Platform.OS === 'web' ? { 'aria-pressed': active } : {})}
                 testID={`relapse-after-${item.id}`}
               >
                 <Text style={[styles.pillLabel, active && styles.pillLabelActive]}>
-                  {item.label}
+                  {active ? '✓ ' : ''}{item.label}
                 </Text>
               </Pressable>
             );
           })}
-        </View>
+        </View></View>
 
-        <Text style={[styles.sectionLabel, { marginTop: 24 }]}>
+        <View style={styles.questionCard}><Text accessibilityRole="header" style={styles.sectionLabel}>
           Right now I feel mostly…
         </Text>
         <View style={styles.pillGrid}>
@@ -458,15 +504,18 @@ export default function RelapseRecoveryScreen() {
                   pressed && styles.pillPressed,
                 ]}
                 onPress={() => setSelectedEmotion(emotion.id)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                {...(Platform.OS === 'web' ? { 'aria-pressed': active } : {})}
                 testID={`relapse-emotion-${emotion.id}`}
               >
                 <Text style={[styles.pillLabel, active && styles.pillLabelActive]}>
-                  {emotion.label}
+                  {active ? '✓ ' : ''}{emotion.label}
                 </Text>
               </Pressable>
             );
           })}
-        </View>
+        </View></View>
 
             {!hasLogged ? (
               <View>
@@ -483,7 +532,7 @@ export default function RelapseRecoveryScreen() {
                   <Text
                     style={[styles.primaryButtonText, !canSubmit && styles.primaryButtonTextDisabled]}
                   >
-                    Log this and suggest steps
+                    Record and see next steps
                   </Text>
                 </Pressable>
                 {!canSubmit && (
@@ -495,9 +544,11 @@ export default function RelapseRecoveryScreen() {
             {hasLogged ? (
               <View
                 collapsable={false}
+                testID="stumble-next-steps"
                 style={styles.recoveryStepsSection}
                 onLayout={(e) => {
                   const y = e.nativeEvent.layout.y;
+                  stepsY.current = y;
                   if (!scrollToStepsAfterSubmitRef.current) return;
                   scrollToStepsAfterSubmitRef.current = false;
                   requestAnimationFrame(() => {
@@ -509,23 +560,25 @@ export default function RelapseRecoveryScreen() {
                 }}
               >
                 <Text style={styles.sectionLabel}>Recovery steps for the next hour</Text>
+                <MyWhyShortcut from="slip"/>
+                <PreviewButton label="What now?" testID="slip-what-now" surface={{backgroundColor:slipTones.selected,borderColor:slipTones.edge,textColor:slipTones.ink}} onPress={()=>router.push({pathname:'/recovery-guide',params:{id:'stumble'}})}/>
                 <SetbackSuggestedActionCard
                   icon={Target}
                   title="Quick journal entry"
-                  subtitle="Capture your thoughts about your setback in one short entry."
+                  subtitle="Capture your thoughts about what happened in one short entry."
                   actionLabel="Quick journal"
-                  onPress={() => router.push('/tools/quick-journal' as any)}
+                  onPress={() => router.push({pathname:'/new-journal',params:{prompt:'What happened just before this, and what could help next time?'}})}
                   testID="relapse-recovery-quick-journal"
                 />
 
                 {isPremium ? (
                   <SetbackSuggestedActionCard
                     icon={Brain}
-                    title="Rebuild protection"
-                    subtitle="Spend a few minutes in Rebuild to reinforce routines and coping skills."
-                    actionLabel="Rebuild"
+                    title="Build your routine"
+                    subtitle="Spend a few minutes in The New You to reinforce routines and coping skills."
+                    actionLabel="Open The New You"
                     onPress={() =>
-                      router.push({ pathname: '/rebuild', params: { fromSetback: '1' } } as any)
+                      router.push({ pathname: '/preview-build', params: { fromSetback: '1' } } as any)
                     }
                     testID="relapse-recovery-rebuild"
                   />
@@ -546,7 +599,7 @@ export default function RelapseRecoveryScreen() {
                   subtitle="Contact accountability partner and review commitments."
                   actionLabel="Accountability"
                   onPress={() =>
-                    router.push({ pathname: '/accountability', params: { fromSetback: '1' } } as any)
+                    router.push({ pathname: '/stumble-accountability', params: { fromSetback: '1' } } as any)
                   }
                   testID="relapse-recovery-accountability"
                 />
@@ -571,7 +624,7 @@ export default function RelapseRecoveryScreen() {
 const styles = StyleSheet.create({
   wrapper: {
     flex: 1,
-    backgroundColor: Colors.background,
+    backgroundColor: slipTones.gradient[1],
   },
   scroll: {
     flex: 1,
@@ -602,12 +655,11 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     marginBottom: 20,
   },
+  questionCard: { padding: 14, marginBottom: 12, borderRadius: 16, borderWidth: 1, borderColor: Colors.borderLight, backgroundColor: Colors.cardBackground },
   sectionLabel: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: Colors.textMuted,
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
+    fontSize: 16,
+    fontWeight: '800',
+    color: Colors.text,
     marginBottom: 10,
   },
   recoveryStepsSection: {
@@ -623,12 +675,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: Colors.border,
-    backgroundColor: Colors.surface,
+    borderColor: slipTones.edge,
+    backgroundColor: slipTones.gradient[1],
   },
   pillActive: {
-    borderColor: Colors.primary,
-    backgroundColor: Colors.primary + '15',
+    borderColor: slipTones.selectedEdge,
+    backgroundColor: slipTones.selected,
   },
   pillPressed: {
     opacity: 0.9,
@@ -639,11 +691,14 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   pillLabelActive: {
-    color: Colors.text,
+    color: slipTones.ink,
+    fontWeight: '800',
   },
   primaryButton: {
     marginTop: 28,
-    backgroundColor: Colors.primary,
+    backgroundColor: slipTones.primary,
+    borderColor: slipTones.selectedEdge,
+    borderWidth: 1,
     borderRadius: 18,
     paddingVertical: 14,
     paddingHorizontal: 16,
@@ -654,16 +709,16 @@ const styles = StyleSheet.create({
     opacity: 0.9,
   },
   primaryButtonDisabled: {
-    backgroundColor: Colors.border,
-    opacity: 0.85,
+    backgroundColor: slipTones.primaryDisabled,
+    borderColor: slipTones.edge,
   },
   primaryButtonText: {
     fontSize: 15,
     fontWeight: '700',
-    color: Colors.white,
+    color: "#183854",
   },
   primaryButtonTextDisabled: {
-    color: Colors.textMuted,
+    color: "#435B75",
   },
   submitHint: {
     marginTop: 10,
@@ -767,4 +822,3 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
 });
-

@@ -56,15 +56,15 @@ export default function ToolsScreen() {
   }, []);
 
   return (
-    <View
+    <View testID="fg-native-urge"
       style={[
         styles.container,
         { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 16 },
       ]}
     >
-      <Text style={styles.title}>Quick Coping Tools</Text>
+      <Text accessibilityRole="header" style={styles.title}>Urge Suppressor</Text>
       <Text style={styles.subtitle}>
-        Quick, interactive tools to help you calm down, ride out urges, and feel supported.
+        Take a slow breath, ride out an urge, or work through what you’re feeling.
       </Text>
 
       <ScreenScrollView
@@ -86,7 +86,11 @@ export default function ToolsScreen() {
                   return (
                     <Pressable
                       key={tool.id}
-                      style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
+                      accessibilityRole="button"
+                      style={({ pressed }) => [styles.card, {
+                        backgroundColor: '#FFFFFF',
+                        borderColor: '#91A8C3',
+                      }, pressed && styles.cardPressed]}
                       onPress={() => {
                         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                         router.push(href as any);
@@ -115,7 +119,7 @@ export default function ToolsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.background,
+    backgroundColor: '#C6E5E2',
     paddingHorizontal: 20,
   },
   title: {

@@ -7,6 +7,7 @@ import { crisisStyles, CRISIS_COLORS } from './styles';
 export function CrisisCompanionBar(props: {
   companionFade: Animated.Value;
   message: string;
+  inStep?: boolean;
   /** When omitted, the bar is informational only (no link affordance). */
   onPress?: () => void;
 }) {
@@ -15,7 +16,7 @@ export function CrisisCompanionBar(props: {
   const inner = (
     <>
       <View style={crisisStyles.companionBarDot} />
-      <Text style={crisisStyles.companionBarText} numberOfLines={2}>
+      <Text style={crisisStyles.companionBarText}>
         {message}
       </Text>
       {onPress ? <ChevronRight size={16} color={CRISIS_COLORS.MUTED} /> : null}
@@ -23,7 +24,7 @@ export function CrisisCompanionBar(props: {
   );
 
   return (
-    <Animated.View style={[crisisStyles.companionBar, { opacity: companionFade }]}>
+    <Animated.View style={[crisisStyles.companionBar, props.inStep && crisisStyles.stepCompanion, { opacity: companionFade }]}>
       {onPress ? (
         <Pressable
           style={({ pressed }) => [crisisStyles.companionBarInner, pressed && { opacity: 0.85 }]}

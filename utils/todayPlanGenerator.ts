@@ -74,7 +74,7 @@ function applyStageProgramActions(
       id: 'stabilize-program-checkin',
       title: 'Daily stabilize check-in',
       subtitle: 'Lock in a simple check-in rhythm while things settle.',
-      route: '/daily-checkin',
+      route: '/quick-check-in',
       kind: 'awareness',
     });
 
@@ -92,7 +92,7 @@ function applyStageProgramActions(
       id: 'stabilize-program-sleep-step',
       title: 'One sleep-supporting choice',
       subtitle: 'Choose a small change tonight that gives your brain rest.',
-      route: '/daily-checkin',
+      route: '/quick-check-in',
       kind: 'coping',
     });
   } else if (recoveryStage === 'rebuild') {
@@ -170,7 +170,7 @@ export function generateTodayPlan(input: TodayPlanInput): TodayPlan {
         id: 'daily-checkin',
         title: 'Lock in what is working',
         subtitle: 'Capture today\'s stability so you can repeat it.',
-        route: '/daily-checkin',
+        route: '/quick-check-in',
         kind: 'awareness',
       },
       {
@@ -207,7 +207,7 @@ export function generateTodayPlan(input: TodayPlanInput): TodayPlan {
         id: 'grounding-checkin',
         title: 'Grounding check-in',
         subtitle: 'Name how you are, what you need, and one next step.',
-        route: '/daily-checkin',
+        route: '/quick-check-in',
         kind: 'awareness',
       },
       {
@@ -293,7 +293,7 @@ export function generateTodayPlan(input: TodayPlanInput): TodayPlan {
         id: 'daily-checkin',
         title: 'Quick reset check-in',
         subtitle: 'A 20-second check-in is enough to get back in rhythm.',
-        route: '/daily-checkin',
+        route: '/quick-check-in',
         kind: 'awareness',
       });
     }
@@ -393,7 +393,7 @@ export function generateTodayPlan(input: TodayPlanInput): TodayPlan {
       id: 'daily-checkin',
       title: 'Start with a check-in',
       subtitle: 'A quick reflection anchors the rest of your day.',
-      route: '/daily-checkin',
+      route: '/quick-check-in',
       kind: 'awareness',
     });
   }

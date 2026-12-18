@@ -3,6 +3,7 @@ import { Animated, View, Text, StyleSheet, Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, Stack } from 'expo-router';
 import * as Haptics from 'expo-haptics';
+import { reviewPalette as palette } from '../../constants/reviewPalette';
 import Colors from '../../constants/colors';
 import { useToolUsageStore } from '../../features/tools/state/useToolUsageStore';
 
@@ -98,7 +99,8 @@ export default function BreathingToolScreen() {
   const breathLabel =
     breathPhase === 'in' ? 'Breathe in' : breathPhase === 'hold' ? 'Hold' : 'Breathe out';
 
-  const breathColor = breathPhase === 'out' ? '#FF9F1C' : Colors.primary;
+  const breathColor = breathPhase === 'out' ? '#14695E' : breathPhase === 'hold' ? palette.purple : palette.green;
+  const breathFill = breathPhase === 'out' ? '#E1F4EF' : breathPhase === 'hold' ? palette.lavender : palette.ice;
 
   function handleDone() {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -123,7 +125,7 @@ export default function BreathingToolScreen() {
     >
       <Stack.Screen
         options={{
-          title: 'Calm breathing',
+          title: 'Breathe',
           headerStyle: { backgroundColor: Colors.background },
           headerTintColor: Colors.text,
         }}
@@ -147,6 +149,7 @@ export default function BreathingToolScreen() {
               styles.circle,
               {
                 borderColor: breathColor,
+                backgroundColor: breathFill,
                 transform: [{ scale: circleAnim }],
               },
             ]}
@@ -242,13 +245,13 @@ const styles = StyleSheet.create({
     marginTop: 18,
     paddingVertical: 14,
     borderRadius: 14,
-    backgroundColor: Colors.primary,
+    backgroundColor: palette.green,
     alignItems: 'center',
   },
   buttonComplete: {
-    backgroundColor: Colors.accentWarm,
+    backgroundColor: '#14695E',
     borderWidth: 1,
-    borderColor: Colors.accentWarm + '55',
+    borderColor: '#14695E' + '55',
   },
   buttonPressed: {
     opacity: 0.9,

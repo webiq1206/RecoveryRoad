@@ -1,14 +1,17 @@
 import React from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { Brain, Eye, Phone, Timer, Wind } from 'lucide-react-native';
 
 import { crisisStyles, CRISIS_COLORS } from './styles';
 import type { ToolId } from '../../tools/types';
 
-function getStepIcon(step: ToolId) {
+export type CrisisExerciseId = ToolId | 'focus';
+
+function getStepIcon(step: CrisisExerciseId) {
   switch (step) {
     case 'breathing':
       return Wind;
+    case 'focus':
     case 'grounding':
       return Eye;
     case 'urge-timer':
@@ -22,11 +25,15 @@ function getStepIcon(step: ToolId) {
   }
 }
 
+const stepNames: Partial<Record<CrisisExerciseId, string>> = {
+  breathing: 'Breathe', grounding: 'Ground', 'urge-timer': 'Ride', reset: 'Reset', focus: 'Focus', connect: 'Reach out',
+};
+
 export function CrisisStepNav(props: {
-  steps: ToolId[];
-  currentStep: ToolId;
+  steps: CrisisExerciseId[];
+  currentStep: CrisisExerciseId;
   stepIndex: number;
-  onGoToStep: (step: ToolId) => void;
+  onGoToStep: (step: CrisisExerciseId) => void;
 }) {
   const { steps, currentStep, stepIndex, onGoToStep } = props;
 
@@ -42,10 +49,13 @@ export function CrisisStepNav(props: {
             key={step}
             style={[crisisStyles.stepNavItem, isActive && crisisStyles.stepNavItemActive]}
             onPress={() => onGoToStep(step)}
-            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={stepNames[step] ?? step}
+            accessibilityState={{ selected: isActive }}
             testID={`crisis-nav-${step}`}
           >
-            <StepIcon size={18} color={isActive ? CRISIS_COLORS.ACCENT : isDone ? CRISIS_COLORS.ACCENT + '80' : CRISIS_COLORS.MUTED} />
+            <StepIcon size={18} color={isActive || isDone ? CRISIS_COLORS.ACCENT : CRISIS_COLORS.MUTED} />
+            <Text style={[crisisStyles.stepNavLabel, isActive && crisisStyles.stepNavLabelActive]}>{stepNames[step] ?? step}</Text>
           </Pressable>
         );
       })}

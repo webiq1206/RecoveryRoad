@@ -130,7 +130,14 @@ const GOAL_OPTIONS = [
   'Regain self-respect',
 ];
 
+import { RecoveryQuickStart } from '../components/RecoveryQuickStart';
+
 export default function OnboardingScreen() {
+  const params = useLocalSearchParams<{ devFullOnboarding?: string }>();
+  return __DEV__ && params.devFullOnboarding === '1' ? <FullOnboardingScreen /> : <RecoveryQuickStart />;
+}
+
+function FullOnboardingScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const connectLiveFeaturesEnabled = arePeerPracticeFeaturesEnabled();
@@ -536,7 +543,7 @@ export default function OnboardingScreen() {
     const completedProfile = {
       name: isAnonymous ? 'Anonymous' : (name.trim() || 'Friend'),
       addictions: addictions.length > 0 ? addictions : ['Addiction'],
-      soberDate: new Date().toISOString(),
+      soberDate: useRecoveryProfileStore.getState().profile.soberDate,
       dailySavings,
       timeSpentDaily,
       motivation: goals.join(', '),
@@ -696,7 +703,7 @@ export default function OnboardingScreen() {
             <Text style={styles.stepTitle}>{ONBOARDING_COPY.steps.dailySpend.title}</Text>
             <Text style={styles.stepSubtitle}>{ONBOARDING_COPY.steps.dailySpend.subtitle}</Text>
 
-            <Text style={[styles.inputLabel, { marginTop: 20 }]}>TIME (UNITS PER DAY, E.G. HOURS)</Text>
+            <Text style={[styles.inputLabel, { marginTop: 20 }]}>TIME (HOURS PER DAY)</Text>
             <TextInput
               style={styles.input}
               placeholder="e.g. 2 or 1.5"

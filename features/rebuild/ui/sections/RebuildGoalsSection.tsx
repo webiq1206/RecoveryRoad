@@ -35,7 +35,7 @@ export function RebuildGoalsSection(props: {
           <Text style={styles.sectionSubtitle}>What are you building toward?</Text>
         </View>
         <TouchableOpacity style={styles.addButton} onPress={onOpenAddGoal} activeOpacity={0.7}>
-          <Plus size={18} color={Colors.text} />
+          <Plus size={18} color="#FFFFFF" />
         </TouchableOpacity>
       </View>
 

@@ -43,7 +43,7 @@ const STAGE_CONFIGS: Record<RecoveryStage, StageConfig> = {
       dailyPractices: [
         'Open Crisis Mode and do at least one grounding tool',
         'Send a brief message or call to a safe contact',
-        'Log a quick check-in after intense moments',
+        'Log a Daily Check-in after intense moments',
       ],
     },
   },

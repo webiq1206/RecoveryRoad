@@ -1,11 +1,10 @@
 import React from 'react';
-import { Modal, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Modal, Platform, ScrollView, Text, TextInput, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Plus, X } from 'lucide-react-native';
 
 import type { PurposeGoal } from '../../../types';
 import { RebuildModalTopFrame } from './RebuildModalTopFrame';
-import { useRebuildModalMaxScrollHeight } from './useRebuildModalMaxScrollHeight';
 
 export function RebuildAddGoalModal(props: {
   visible: boolean;
@@ -41,8 +40,11 @@ export function RebuildAddGoalModal(props: {
   } = props;
 
   const insets = useSafeAreaInsets();
-  const maxScrollH = useRebuildModalMaxScrollHeight();
-  const scrollBottomPad = (Platform.OS === 'ios' ? 24 : 16) + insets.bottom;
+  const {height} = useWindowDimensions();
+  // Use the safe viewport, not the short cap shared by other sheets.
+  // Keep overflow reachable on a short screen or after adding many steps.
+  const maxScrollH = Math.max(0, height - insets.top - insets.bottom - 20);
+  const scrollBottomPad = 4;
   const canAdd = newGoalTitle.trim().length > 0;
 
   return (
@@ -56,18 +58,19 @@ export function RebuildAddGoalModal(props: {
     >
       <RebuildModalTopFrame>
         <ScrollView
-          style={[styles.modalScroll, { maxHeight: maxScrollH }]}
+          testID="fg-purpose-goal-scroll"
+          style={[styles.modalScroll, { maxHeight: maxScrollH, width:'100%', maxWidth:620, alignSelf:'center' }]}
           contentContainerStyle={[styles.modalScrollContent, { paddingBottom: scrollBottomPad }]}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
-          showsVerticalScrollIndicator
+          showsVerticalScrollIndicator={false}
           bounces={false}
           automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
         >
-          <View style={styles.modalContent}>
+          <View testID="fg-purpose-goal-form" style={styles.modalContent}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>New Purpose Goal</Text>
-              <TouchableOpacity onPress={onClose} activeOpacity={0.7}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close New Purpose Goal" onPress={onClose} activeOpacity={0.7}>
                 <X size={22} color={Colors.textSecondary} />
               </TouchableOpacity>
             </View>
@@ -75,6 +78,7 @@ export function RebuildAddGoalModal(props: {
             <Text style={styles.inputLabel}>Goal</Text>
             <TextInput
               style={styles.textInput}
+              accessibilityLabel="Goal"
               placeholder="e.g. Get physically fit, Start a new hobby..."
               placeholderTextColor={Colors.textMuted}
               value={newGoalTitle}
@@ -84,6 +88,7 @@ export function RebuildAddGoalModal(props: {
             <Text style={styles.inputLabel}>Why this matters (optional)</Text>
             <TextInput
               style={[styles.textInput, styles.textInputMulti]}
+              accessibilityLabel="Why this matters (optional)"
               placeholder="What will this give you?"
               placeholderTextColor={Colors.textMuted}
               value={newGoalDesc}

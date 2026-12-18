@@ -13,7 +13,7 @@ export function RebuildProgramWelcome(props: {
     <View style={styles.sectionContent}>
       <View style={styles.welcomeCard}>
         <View style={styles.welcomeIconWrap}>
-          <Compass size={28} color="#B9F6CA" />
+          <Compass size={28} color="#14695E" />
         </View>
         <Text style={styles.welcomeTitle}>Identity Rebuild Program</Text>
         <Text style={styles.welcomeDesc}>
@@ -21,10 +21,10 @@ export function RebuildProgramWelcome(props: {
         </Text>
         <View style={styles.welcomeFeatures}>
           {[
-            { icon: <Heart size={14} color="#FF8A80" />, text: 'Self-worth restoration' },
-            { icon: <Shield size={14} color="#82B1FF" />, text: 'Values clarification' },
-            { icon: <Compass size={14} color="#B9F6CA" />, text: 'Purpose mapping' },
-            { icon: <Target size={14} color="#FFD180" />, text: 'Long-term life goals' },
+            { icon: <Heart size={14} color="#6C4CA6" />, text: 'Self-worth restoration' },
+            { icon: <Shield size={14} color="#315AB2" />, text: 'Values clarification' },
+            { icon: <Compass size={14} color="#14695E" />, text: 'Purpose mapping' },
+            { icon: <Target size={14} color="#2B5C9A" />, text: 'Long-term life goals' },
           ].map((f, i) => (
             // eslint-disable-next-line react/no-array-index-key
             <View key={i} style={styles.welcomeFeatureRow}>

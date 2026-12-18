@@ -26,12 +26,15 @@ const DEFAULT_STREAK: StreakData = {
   gracePeriodExpires: '',
 };
 
+const REMINDER_SWITCHES_OFF = {
+  morningCheckin:false, eveningReflection:false, riskBasedAlerts:false, milestoneReminders:false,
+};
 const DEFAULT_NOTIFICATION_PREFS: NotificationPreferences = {
   enabled: false,
-  morningCheckin: true,
-  eveningReflection: true,
-  riskBasedAlerts: true,
-  milestoneReminders: true,
+  morningCheckin: false,
+  eveningReflection: false,
+  riskBasedAlerts: false,
+  milestoneReminders: false,
   quietHoursStart: 22,
   quietHoursEnd: 7,
 };
@@ -143,6 +146,7 @@ export const [EngagementProvider, useEngagement] = createContextHook(() => {
             notificationPreferences: {
               ...DEFAULT_NOTIFICATION_PREFS,
               ...(parsed.notificationPreferences ?? {}),
+              ...(parsed.notificationPreferences?.enabled ? {} : REMINDER_SWITCHES_OFF),
             },
             streak: { ...DEFAULT_STREAK, ...(parsed.streak ?? {}) },
           };
@@ -372,7 +376,9 @@ export const [EngagementProvider, useEngagement] = createContextHook(() => {
   const updateNotificationPrefs = useCallback((prefs: Partial<NotificationPreferences>) => {
     const updated = {
       ...engagement,
-      notificationPreferences: { ...engagement.notificationPreferences, ...prefs },
+      notificationPreferences: { ...engagement.notificationPreferences, ...prefs,
+        ...((prefs.enabled ?? engagement.notificationPreferences.enabled) ? {} : REMINDER_SWITCHES_OFF),
+      },
     };
     save(updated);
   }, [engagement, save]);

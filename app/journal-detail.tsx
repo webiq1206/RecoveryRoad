@@ -3,11 +3,14 @@ import { View, Text, StyleSheet } from 'react-native';
 import { ScreenScrollView } from '../components/ScreenScrollView';
 import { useLocalSearchParams, Stack } from 'expo-router';
 import Colors from '../constants/colors';
+import { useUser } from '../core/domains/useUser';
+import { formatRecoveryDate } from '../utils/recoveryDateFormat';
 import { useJournal } from '../core/domains/useJournal';
 import { MOOD_EMOJIS, MOOD_LABELS } from '../constants/milestones';
 
 export default function JournalDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { profile } = useUser();
   const { journal } = useJournal();
 
   const entry = useMemo(() => journal.find(e => e.id === id), [journal, id]);
@@ -24,12 +27,7 @@ export default function JournalDetailScreen() {
   }
 
   const date = new Date(entry.date);
-  const formattedDate = date.toLocaleDateString('en-US', {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-  });
+  const formattedDate = formatRecoveryDate(entry.date, profile.dateFormat);
   const formattedTime = date.toLocaleTimeString('en-US', {
     hour: 'numeric',
     minute: '2-digit',

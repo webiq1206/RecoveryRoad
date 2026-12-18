@@ -15,8 +15,7 @@ import {
 } from 'react-native';
 import { ScreenScrollView } from '../../../components/ScreenScrollView';
 import { KeyboardDoneBar } from '../../../components/KeyboardDoneBar';
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { runAfterInteractions } from '../../../utils/runAfterInteractions';
+import { Stack, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Shield,
@@ -103,7 +102,7 @@ function getDriftAlerts(
           type: 'missed_checkin',
           severity: diff >= 5 ? 'urgent' : 'moderate',
           message: `You haven't checked in on "${c.title}" for ${diff} days`,
-          suggestion: 'A quick check-in keeps momentum. Even one word counts.',
+          suggestion: 'A Daily Check-in keeps momentum. Even one word counts.',
         });
       }
     }
@@ -149,9 +148,6 @@ export default function AccountabilityScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
-  const rawFromSetback = useLocalSearchParams<{ fromSetback?: string | string[] }>().fromSetback;
-  const fromSetbackParam = Array.isArray(rawFromSetback) ? rawFromSetback[0] : rawFromSetback;
-  const fromLogSetbackFlow = fromSetbackParam === '1' || fromSetbackParam === 'true';
 
   const { hasFeature } = useSubscription();
   const { openPremiumPaywall } = useOpenPremiumPaywall();
@@ -216,12 +212,7 @@ export default function AccountabilityScreen() {
   const handleClose = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     router.back();
-    if (fromLogSetbackFlow) {
-      runAfterInteractions(() => {
-        router.back();
-      });
-    }
-  }, [router, fromLogSetbackFlow]);
+  }, [router]);
 
   const driftAlerts = useMemo(() => {
     return getDriftAlerts(accountabilityData.contracts, checkIns, daysSober);
@@ -687,7 +678,7 @@ export default function AccountabilityScreen() {
           headerTitleAlign: 'center',
           headerBackVisible: false,
           headerLeft: () => (
-            <Pressable onPress={handleClose} style={styles.closeBtn} testID="accountability-close">
+            <Pressable onPress={handleClose} style={styles.closeBtn} accessibilityRole="button" accessibilityLabel="Back from Accountability" testID="accountability-close">
               <X size={22} color={Colors.textSecondary} />
             </Pressable>
           ),

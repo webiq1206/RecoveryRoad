@@ -113,7 +113,7 @@ export const BEHAVIORAL_TEMPLATES: BehavioralNotificationTemplate[] = [
     messages: [
       "We missed you today. No judgment - just here when you're ready.",
       "Missing a day doesn't undo anything. Come back whenever feels right.",
-      "A quick check-in can be grounding. But only if it serves you.",
+      "A Daily Check-in can be grounding. But only if it serves you.",
       "Your recovery doesn't require perfection. Just honest return.",
     ],
     priority: 'medium',
@@ -124,7 +124,7 @@ export const BEHAVIORAL_TEMPLATES: BehavioralNotificationTemplate[] = [
     title: 'Your Momentum Matters',
     messages: [
       "You've been showing up consistently. Today could keep that going.",
-      "Your streak reflects real commitment. A quick check-in keeps it alive.",
+      "Your streak reflects real commitment. A Daily Check-in keeps it alive.",
       "Consistency builds trust with yourself. You've earned this momentum.",
     ],
     priority: 'medium',

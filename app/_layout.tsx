@@ -1,8 +1,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Stack } from "expo-router";
+import { Stack, useGlobalSearchParams, usePathname } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import React, { useEffect, useCallback } from "react";
-import { ActivityIndicator, View } from "react-native";
+import { ActivityIndicator, Platform, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { AppSystemBars } from "../components/AppSystemBars";
 import { ConnectionProvider } from "../providers/ConnectionProvider";
@@ -55,6 +55,17 @@ const queryClient = new QueryClient({
 
 function RootLayoutNav() {
   useShakeToCrisis();
+  const path = usePathname().replace(/\/+$/, '');
+  const {id: guideId} = useGlobalSearchParams<{id?: string}>();
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const preserve = ['', '/welcome', '/onboarding', '/today-hub'].includes(path);
+    const whiteChoices = ['/preview-build','/rebuild'].includes(path) || (path === '/recovery-guide' && guideId === 'future-estimate');
+    const whiteGuide = ['/tools','/journal','/new-journal','/preview-guided-exercises'].includes(path) || (path === '/recovery-guide' && ['library','goal-plans','urge','workbook'].includes(guideId ?? ''));
+    document.documentElement.dataset.fieldRoute = path;
+    document.documentElement.dataset.fieldGuideScreen = path === '/recovery-guide' ? (guideId ?? '') : '';
+    document.documentElement.dataset.fieldShade = preserve || whiteGuide ? 'original' : whiteChoices ? 'white-choices' : 'deeper';
+  }, [path, guideId]);
   return (
     <>
       <CheckInReminderSync />
@@ -66,14 +77,27 @@ function RootLayoutNav() {
         }}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="my-why" options={{ title: "My Why - Motivation" }} />
+        <Stack.Screen name="recovery-guide" options={{ title: "Field Guide" }} />
+        <Stack.Screen name="settings-action" options={{ title: "Settings" }} />
+        <Stack.Screen name="settings-data" options={{ title: "Local data" }} />
+        <Stack.Screen name="field-design" options={{ title: "Preview designs" }} />
+        <Stack.Screen name="welcome" options={{ headerShown: false }} />
         <Stack.Screen name="onboarding" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
-        <Stack.Screen name="new-journal" options={{ title: 'New Entry', presentation: 'modal', animation: modalAnimation, animationDuration: modalAnimationDuration }} />
+        <Stack.Screen name="new-journal" options={{ title: 'Journal', presentation: 'modal', animation: modalAnimation, animationDuration: modalAnimationDuration }} />
         <Stack.Screen name="journal-detail" options={{ title: 'Journal Entry' }} />
         <Stack.Screen name="motivation-package" options={{ title: 'Motivation' }} />
         <Stack.Screen name="workbook-section" options={{ title: 'Exercises' }} />
         <Stack.Screen name="crisis-mode" options={{ headerShown: false, presentation: 'fullScreenModal', animation: fadeAnimation, animationDuration: fadeAnimationDuration }} />
+        <Stack.Screen name="preview-more" options={{ headerShown: false }} />
+        <Stack.Screen name="preview-help-directory" options={{ title: 'Help directory' }} />
+        <Stack.Screen name="preview-journal-library" options={{ headerShown: false }} />
+        <Stack.Screen name="preview-journal-entries" options={{ title: 'Journal Entries' }} />
+        <Stack.Screen name="preview-guided-exercises" options={{ title: 'Extended Workbook', headerTitle: () => null }} />
+        <Stack.Screen name="quick-check-in" options={{ title: "Daily Check-in", presentation: "modal" }} />
         <Stack.Screen name="check-in-now" options={{ title: 'Check-in Now' }} />
         <Stack.Screen name="daily-checkin" options={{ headerShown: false, presentation: 'modal', animation: modalAnimation, animationDuration: modalAnimationDuration }} />
+        <Stack.Screen name="preview-build" options={{ title: 'The New You', presentation: 'modal', animation: modalAnimation, animationDuration: modalAnimationDuration }} />
         <Stack.Screen name="rebuild" options={{ presentation: 'modal', animation: modalAnimation, animationDuration: modalAnimationDuration }} />
         <Stack.Screen name="checkin" options={{ title: 'Daily Check-In', animation: modalAnimation, animationDuration: modalAnimationDuration }} />
         <Stack.Screen name="emergency" options={{ headerShown: false, presentation: 'fullScreenModal', animation: fadeAnimation, animationDuration: fadeAnimationDuration }} />
@@ -92,8 +116,10 @@ function RootLayoutNav() {
         />
         <Stack.Screen name="how-to-use" options={{ title: `How to Use ${BRAND.appName}`, animation: modalAnimation, animationDuration: modalAnimationDuration }} />
         <Stack.Screen name="why-stability-important" options={{ title: 'Why is Stability Important?', animation: modalAnimation, animationDuration: modalAnimationDuration }} />
+        <Stack.Screen name="stumble-accountability" options={{ title: 'Accountability', headerShown: true }} />
         <Stack.Screen name="relapse-plan" options={{ title: 'Relapse Plan' }} />
-        <Stack.Screen name="relapse-recovery" options={{ title: 'Log a Setback' }} />
+        <Stack.Screen name="log-an-urge" options={{ title: 'Log an Urge' }} />
+        <Stack.Screen name="relapse-recovery" options={{ title: 'Log a Slip', headerTitle: () => null }} />
         <Stack.Screen name="relapse-detection" options={{ title: 'Wellness signals' }} />
         <Stack.Screen name="provider-portal" options={{ title: 'Care partner workspace' }} />
         <Stack.Screen name="client-detail" options={{ title: 'Client Detail' }} />
@@ -110,8 +136,9 @@ function RootLayoutNav() {
         <Stack.Screen name="first-day" options={{ title: 'Your First Day', headerShown: false }} />
         <Stack.Screen name="daily-guidance" options={{ title: 'Your Day' }} />
         <Stack.Screen name="wizard" options={{ title: 'Guided Wizard' }} />
+        <Stack.Screen name="check-in-history" options={{ title: "Check-in history" }} />
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
-        <Stack.Screen name="tools" options={{ title: 'Quick Coping Tools' }} />
+        <Stack.Screen name="tools" options={{ title: 'Urge Suppressor', headerTitle: () => null }} />
         <Stack.Screen name="community-guidelines" options={{ title: 'Connect safety' }} />
         <Stack.Screen name="privacy-policy" options={{ title: 'Privacy Policy' }} />
         <Stack.Screen name="terms-of-service" options={{ title: 'Terms of Service' }} />
@@ -185,7 +212,7 @@ export default function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
       <GestureHandlerRootView style={{ flex: 1 }}>
-        <AppSystemBars style="light" />
+        <AppSystemBars style="dark" />
         <ErrorBoundary fallbackMessage="Something unexpected happened. Your recovery data is safe.">
           <SecurityProvider>
             <SecuredApp />

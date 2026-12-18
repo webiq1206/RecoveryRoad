@@ -20,18 +20,15 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import {
   Heart, Shield, Phone, Plus, X,
   Send, UserPlus, CircleDot, ChevronLeft,
-  PhoneCall, Trash2, ToggleLeft, ToggleRight, BookOpen,
+  PhoneCall, Trash2, ToggleLeft, ToggleRight,
 } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import Colors from '../../../constants/colors';
 import { spacing } from '../../../constants/theme';
-import { SupportResourcesContent } from '../support/index';
 import { SUPPORT_CONTACTS_STEP } from '../../relapse-plan';
 import { useConnection } from '../../../providers/ConnectionProvider';
 import { TrustedContact } from '../../../types';
 import { useHydrateToolUsageStore, useToolUsageStore } from '../../../features/tools/state/useToolUsageStore';
-
-type ConnectionTab = 'circle' | 'resources';
 
 const ROLE_LABELS: Record<TrustedContact['role'], string> = {
   friend: 'Friend',
@@ -63,7 +60,6 @@ export default function ConnectionScreen() {
     addTrustedContact, removeTrustedContact, updateContactAvailability,
   } = useConnection();
 
-  const [activeTab, setActiveTab] = useState<ConnectionTab>('circle');
   const [showAddContact, setShowAddContact] = useState<boolean>(false);
   const [contactName, setContactName] = useState<string>('');
   const [contactPhone, setContactPhone] = useState<string>('');
@@ -269,7 +265,7 @@ export default function ConnectionScreen() {
       showsVerticalScrollIndicator={false}
       ListHeaderComponent={
         <View>
-          {renderInstantReach()}
+          {availableContacts.length > 0 ? renderInstantReach() : null}
           <View style={styles.sectionHeader}>
             <Shield size={18} color={Colors.primary} />
             <Text style={styles.sectionTitle}>Your Trusted Circle</Text>
@@ -284,11 +280,13 @@ export default function ConnectionScreen() {
           </View>
           <Text style={styles.emptyTitle}>Build Your Circle</Text>
           <Text style={styles.emptyText}>
-            Add people you trust. They will be your lifeline when things get tough.
+            Save someone you can choose to call or text when you want support.
           </Text>
           <Pressable
             style={({ pressed }) => [styles.emptyAction, pressed && styles.btnPressed]}
             onPress={() => setShowAddContact(true)}
+            accessibilityRole="button"
+            testID="add-first-contact-btn"
           >
             <Plus size={16} color={Colors.white} />
             <Text style={styles.emptyActionText}>Add First Contact</Text>
@@ -527,40 +525,7 @@ export default function ConnectionScreen() {
         </Pressable>
       ) : null}
 
-      <View style={styles.tabRow}>
-        {(
-          [
-            { key: 'circle' as const, label: 'Circle', icon: Shield },
-            { key: 'resources' as const, label: 'Resources', icon: BookOpen },
-          ] as const
-        ).map(tab => {
-          const Icon = tab.icon;
-          const isActive = activeTab === tab.key;
-          return (
-            <Pressable
-              key={tab.key}
-              style={[styles.tabItem, isActive && styles.tabItemActive]}
-              onPress={() => {
-                Haptics.selectionAsync();
-                setActiveTab(tab.key);
-              }}
-              testID={`tab-${tab.key}`}
-            >
-              <Icon size={16} color={isActive ? Colors.white : Colors.textMuted} />
-              <Text style={[styles.tabItemText, isActive && styles.tabItemTextActive]}>
-                {tab.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
-
-      {activeTab === 'circle' && renderCircleTab()}
-      {activeTab === 'resources' && (
-        <View style={styles.tabContent} testID="connection-resources-panel">
-          <SupportResourcesContent />
-        </View>
-      )}
+      {renderCircleTab()}
 
       {/*
       Sponsor messaging modal (disabled — needs sponsor state wired back in)

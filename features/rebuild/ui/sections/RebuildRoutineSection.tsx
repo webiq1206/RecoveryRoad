@@ -24,7 +24,7 @@ export function RebuildRoutineSection(props: {
           <Text style={styles.sectionSubtitle}>Structure builds stability</Text>
         </View>
         <TouchableOpacity style={styles.addButton} onPress={onOpenAddRoutine} activeOpacity={0.7}>
-          <Plus size={18} color={Colors.text} />
+          <Plus size={18} color="#FFFFFF" />
         </TouchableOpacity>
       </View>
 

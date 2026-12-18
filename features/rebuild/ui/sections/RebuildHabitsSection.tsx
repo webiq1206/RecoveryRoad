@@ -33,7 +33,7 @@ export function RebuildHabitsSection(props: {
           <Text style={styles.sectionSubtitle}>Replace old triggers with new patterns</Text>
         </View>
         <TouchableOpacity style={styles.addButton} onPress={onOpenAddHabit} activeOpacity={0.7}>
-          <Plus size={18} color={Colors.text} />
+          <Plus size={18} color="#FFFFFF" />
         </TouchableOpacity>
       </View>
 
@@ -56,7 +56,7 @@ export function RebuildHabitsSection(props: {
                 </View>
                 {habit.streak > 0 && (
                   <View style={styles.streakBadge}>
-                    <Flame size={12} color="#FF6B35" />
+                    <Flame size={12} color="#14695E" />
                     <Text style={styles.streakText}>{habit.streak}d</Text>
                   </View>
                 )}

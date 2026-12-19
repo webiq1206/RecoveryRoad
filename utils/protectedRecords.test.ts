@@ -1,6 +1,6 @@
 import { test, expect } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { protectedRecords } from '../core/persistence/protectedRecords';
+import { decodeProtectedValue, protectedRecords } from '../core/persistence/protectedRecords';
 
 // Test storage orchestration independently of device key management.
 async function fixture() {
@@ -28,6 +28,51 @@ async function fixture() {
   };
   return { rows, db, codec };
 }
+
+test('Android 9 and exact-sized buffers decode the same authenticated bytes', () => {
+  for (const value of ['ready', '', '日記 🌱', '{"user":"A"}', 'tail\0\0', '\0', 'x'.repeat(380000)]) {
+    const bytes = new TextEncoder().encode(value);
+    const sizes = { combinedSize: bytes.length + 28, ivSize: 12, tagSize: 16 };
+    const padded = new Uint8Array(bytes.length + 16);
+    padded.set(bytes);
+    expect(decodeProtectedValue(bytes, sizes)).toBe(value);
+    expect(decodeProtectedValue(padded, sizes)).toBe(value);
+  }
+});
+
+test('unexpected lengths and extra nonzero bytes cannot become a saved value', () => {
+  const sizes = { combinedSize: 33, ivSize: 12, tagSize: 16 };
+  for (const length of [4, 6, 20, 22]) {
+    expect(() => decodeProtectedValue(new Uint8Array(length), sizes)).toThrow('Unexpected record length');
+  }
+  const invalid = new Uint8Array(21);
+  invalid[5] = 1;
+  expect(() => decodeProtectedValue(invalid, sizes)).toThrow('Unexpected record length');
+  expect(() => decodeProtectedValue(new Uint8Array(0), { ...sizes, combinedSize: 27 })).toThrow('Invalid record length');
+});
+
+test('a failed round trip keeps the original record and blocks new writes', async () => {
+  const { rows, db, codec } = await fixture();
+  const before = [...rows];
+  const bad = protectedRecords(db, async () => ({ ...codec, open: async () => 'wrong' }));
+  await expect(bad.setItem('profile', 'default')).rejects.toThrow('Record verification failed');
+  expect([...rows]).toEqual(before);
+});
+
+test('migration reads the saved marker before opening, then safely resumes after a failed save', async () => {
+  const { rows, db, codec } = await fixture();
+  const original = db.setItem;
+  db.setItem = async (name, value) => {
+    if (name !== 'rr:protected-records:1') await original(name, value);
+  };
+  const storage = protectedRecords(db, async () => codec);
+  await expect(storage.setItem('profile', 'default')).rejects.toThrow('Private storage unavailable');
+  const migrated = rows.get('profile');
+  db.setItem = original;
+  expect(await storage.getItem('profile')).toBe('Private example');
+  expect(rows.get('profile')).toBe(migrated);
+  expect(await protectedRecords(db, async () => codec).getItem('profile')).toBe('Private example');
+});
 
 test('upgrade serializes concurrent readers, retains subscriber ID and protects photo copies', async () => {
   const { rows, db, codec } = await fixture();

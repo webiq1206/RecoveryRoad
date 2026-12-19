@@ -1,7 +1,7 @@
 import raw from '@react-native-async-storage/async-storage';
 import { AESEncryptionKey, AESKeySize, AESSealedData, aesDecryptAsync, aesEncryptAsync } from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
-import { protectedRecords } from './protectedRecords';
+import { decodeProtectedValue, protectedRecords } from './protectedRecords';
 
 const keyName = 'rr_records_key_v1';
 const options = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
@@ -27,7 +27,7 @@ export default protectedRecords(raw, async allowCreation => {
     async open(name, value) {
       const data = AESSealedData.fromCombined(value);
       const bytes = await aesDecryptAsync(data, key, { additionalData: encode(name) });
-      return new TextDecoder().decode(bytes);
+      return decodeProtectedValue(bytes, data);
     },
   };
 });

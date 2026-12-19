@@ -12,11 +12,26 @@ type Codec = {
 const prefix = 'rr:aes1:';
 const marker = 'rr:protected-records:1';
 
+// Call only after authenticated decryption. Some Android 9 providers return
+// a buffer with 16 unused zero bytes. Never trim zeros within the actual value.
+export function decodeProtectedValue(
+  bytes: Uint8Array,
+  { combinedSize, ivSize, tagSize }: { combinedSize: number; ivSize: number; tagSize: number },
+) {
+  const size = combinedSize - ivSize - tagSize;
+  if (!Number.isSafeInteger(size) || size < 0) throw new Error('Invalid record length');
+  if (bytes.length === size) return new TextDecoder().decode(bytes);
+  if (tagSize !== 16 || bytes.length !== size + tagSize || bytes.subarray(size).some(b => b !== 0)) {
+    throw new Error('Unexpected record length');
+  }
+  return new TextDecoder().decode(bytes.slice(0, size));
+}
+
 export function protectedRecords(db: Store, getCodec: (allowCreation: boolean) => Promise<Codec>) {
   // AsyncStorage belongs to this app. Keep key names stable for existing stores and deletion.
   // Commit the marker last. If interrupted, authenticate finished rows and resume the rest.
   async function initialize() {
-    const check = await db.getItem(marker);
+    let check = await db.getItem(marker);
     const names = check === null ? await db.getAllKeys() : [];
     let fresh = check === null;
     for (const name of names) {
@@ -34,11 +49,19 @@ export function protectedRecords(db: Store, getCodec: (allowCreation: boolean) =
       for (const name of names) {
         const raw = await db.getItem(name);
         if (raw === null) continue;
-        if (raw.startsWith(prefix)) await read(name, raw);
-        else await write(name, raw);
+        if (raw.startsWith(prefix)) {
+          await read(name, raw);
+          continue;
+        }
+        // Prove each legacy value can be read before replacing the only copy.
+        const sealed = await codec.seal(name, raw);
+        if (await codec.open(name, sealed) !== raw) throw new Error('Record verification failed');
+        await db.setItem(name, prefix + sealed);
       }
       await write(marker, 'ready');
-    } else if (await read(marker, check) !== 'ready') {
+      check = await db.getItem(marker);
+    }
+    if (check === null || await read(marker, check) !== 'ready') {
       throw new Error('Private storage unavailable');
     }
     return { read, write };

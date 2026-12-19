@@ -1,3 +1,4 @@
+import {PartnerReminder} from '../../../components/PremiumReminders';
 import React, { useState, useCallback, useRef, useMemo, useEffect } from 'react';
 import {
   View,
@@ -697,7 +698,8 @@ export default function AccountabilityScreen() {
 
         {activeTab === 'contracts' && renderContracts()}
         {activeTab === 'partners' && (
-          hasFeature('advanced_accountability') ? renderPartners() : (
+          hasFeature('advanced_accountability') ? <><PartnerReminder/>{renderPartners()}</> : (
+            <>
             <View style={styles.premiumGateSection}>
               <View style={styles.premiumGateIconCircle}>
                 <Users size={28} color="#D4A574" />
@@ -716,6 +718,8 @@ export default function AccountabilityScreen() {
                 <Text style={styles.premiumGateBtnText}>Unlock with Premium</Text>
               </Pressable>
             </View>
+            {accountabilityData.partners.map(person=><Text key={person.id} style={styles.premiumGateTitle}>{person.name} {person.phone}</Text>)}
+            </>
           )
         )}
         {activeTab === 'alerts' && (

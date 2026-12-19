@@ -1,3 +1,5 @@
+import { useSubscription } from '../providers/SubscriptionProvider';
+import {chartWindow} from '../utils/recoveryAccess';
 import React, { useEffect, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Stack, useIsFocused, useRouter } from 'expo-router';
@@ -161,7 +163,10 @@ export default function CheckInHistory() {
     return ()=>document.removeEventListener('keydown',close);
   },[expanded]);
   useEffect(()=>{void loadUrges().catch(()=>setUrgeError(true));},[loadUrges]);
-  const [range, setRange] = useState<Range>(7);
+  const {isPremium}=useSubscription();
+  const [requested, setRange] = useState<Range>(7);
+  const [page, setPage] = useState(0);
+  const [archive, setArchive] = useState(false);
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [metrics, setMetrics] = useState<Metric[]>(() => chartChoices.map(field => field.key));
   const [chartWidth, setChartWidth] = useState(0);
@@ -170,8 +175,8 @@ export default function CheckInHistory() {
     void load().catch(() => setError(true));
   }, [load]);
 
-  const today = getLocalDateKey();
-  const cutoff = addDaysToDateKey(today, 1 - range);
+  const {start:cutoff, end:today, span:range}=chartWindow(getLocalDateKey(),requested,page,isPremium);
+  const savedEntries = !isPremium && archive ? [...entries].sort((a,b)=>b.day.localeCompare(a.day)) : null;
   const quick = entries.filter(entry => entry.day >= cutoff && entry.day <= today)
     .sort((a, b) => b.day.localeCompare(a.day));
   const count = quick.length;
@@ -188,11 +193,13 @@ export default function CheckInHistory() {
   const selectedEntry = quick.find(entry => entry.day === focusedDay);
   const summaries = describeCheckInHistory(quick, fields);
   const allSelected = metrics.length === chartChoices.length;
-  const chooseRange=(period:Range)=>{setRange(period);setLimit(PAGE_SIZE);setActiveDay(undefined);};
+  const chooseRange=(period:Range)=>{
+    if(!isPremium && period>7){setExpanded(false);router.navigate('/subscription-plans');return;}
+    setPage(0);setRange(period);setLimit(PAGE_SIZE);setActiveDay(undefined);};
   const rangeChoices=RANGES.map(period =>
     <PreviewButton key={period} quiet selected={range === period}
       surface={{backgroundColor:range===period?"#BFDCCA":"#D2EBDD",borderColor:range===period?"#547C65":"#95B7A4",textColor:"#244C3D"}}
-      label={`${range===period?"✓ ":""}${period} days`} accessibilityLabel={`${period} days`} testID={`fg-history-range-${period}`}
+      label={`${range===period?"✓ ":""}${period} days${period>7&&!isPremium?' · Premium':''}`} accessibilityLabel={`${period} days${period>7&&!isPremium?' · Premium':''}`} testID={`fg-history-range-${period}`}
       onPress={()=>chooseRange(period)}/>);
   const closeExpansion=()=>setExpanded(false);
 
@@ -260,7 +267,7 @@ export default function CheckInHistory() {
           <View testID="fg-history-summary" style={styles.summary}>
             <Text accessibilityRole="header" style={ui.section}>{fields.length?'Patterns in your check-ins':'Logged activity'}</Text>
             {loadedEventKeys.map(key=><Text key={key} testID={`fg-total-${key}`} style={ui.text}>
-              {eventDetails[key].label}: {totals[key]} in the last {range} days.
+              {eventDetails[key].label}: {totals[key]} in this {range}-day period.
             </Text>)}
             {loadedEventKeys.length>0&&<Text style={ui.small}>These are counts of saved logs, not a measure of intensity or recovery progress.</Text>}
             {summaries.map(line => <Text key={line} style={ui.text}>{line}</Text>)}
@@ -283,6 +290,13 @@ export default function CheckInHistory() {
         {error ? 'Could not load your entries.' : !ready ? 'Loading entries…' :
           count === 0 ? 'No entries in this date range.' : `${count} ${count === 1 ? 'entry' : 'entries'}`}
       </Text>
+      {isPremium && <View style={ui.row}>
+        <PreviewButton quiet label="Earlier" onPress={()=>{setPage(p=>p+1);setActiveDay(undefined);}}/>
+        {page>0 && <>
+          <PreviewButton quiet label="Later" onPress={()=>{setPage(p=>p-1);setActiveDay(undefined);}}/>
+          <PreviewButton quiet label="Latest" onPress={()=>{setPage(0);setActiveDay(undefined);}}/>
+        </>}
+      </View>}
       {ready && <Text style={[ui.small,{color:"#244C3D"}]}>
         {formatRecoveryDate(start, profile.dateFormat)} to {formatRecoveryDate(today, profile.dateFormat)}
       </Text>}
@@ -297,7 +311,9 @@ export default function CheckInHistory() {
         </ScrollView>
       </View>}
     </Modal>
-    {ready && quick.slice(0, limit).map(entry =>
+    {ready && !isPremium && entries.length>quick.length && <PreviewButton quiet
+      label={archive?'Show this week':'Read all saved entries'} onPress={()=>{setArchive(!archive);setLimit(PAGE_SIZE);}}/>}
+    {ready && (savedEntries??quick).slice(0, limit).map(entry =>
       <View key={entry.day} testID="fg-history-entry" style={ui.card}>
         <Text style={ui.section}>{formatRecoveryDate(entry.day, profile.dateFormat)}</Text>
         <View style={styles.grid}>
@@ -305,7 +321,7 @@ export default function CheckInHistory() {
             [<Text key={key} style={ui.small}>{label}: {entry[key]}</Text>] : [])}
         </View>
       </View>)}
-    {ready && count > limit && <PreviewButton quiet label="Show older entries" onPress={() => setLimit(limit + PAGE_SIZE)} />}
+    {ready && (savedEntries?.length??count) > limit && <PreviewButton quiet label="Show older entries" onPress={() => setLimit(limit + PAGE_SIZE)} />}
   </ScreenScrollView>;
 }
 const styles = StyleSheet.create({

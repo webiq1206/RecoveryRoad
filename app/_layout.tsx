@@ -1,3 +1,4 @@
+import {PremiumReminders} from "../components/PremiumReminders";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Stack, useGlobalSearchParams, usePathname } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -69,6 +70,7 @@ function RootLayoutNav() {
   return (
     <>
       <CheckInReminderSync />
+      <PremiumReminders />
       <BehavioralNotificationSync />
       <Stack
         screenOptions={{

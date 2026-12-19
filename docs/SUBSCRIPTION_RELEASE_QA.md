@@ -1,83 +1,28 @@
-# Subscription flows — release build QA
+# RecoveryRoad Android 19 (1.0.6) subscription release checks
 
-Run these checks on a **release** binary from EAS (or `expo run:ios --configuration Release` / `expo run:android --variant release`). Metro `__DEV__` must be **false** so local premium bypass and RevenueCat REST test purchases are disabled.
+## Staged configuration
 
-## RevenueCat dashboard checklist (project setup)
+Build 19 uses the RecoveryRoad RevenueCat offering and the RecoveryRoad Premium entitlement. Android and iOS use their respective public SDK keys from the production EAS environment. Google Play handles eligibility, payment, cancellation and renewal. No card details enter RecoveryRoad.
 
-Complete this in the [RevenueCat dashboard](https://app.revenuecat.com/) before expecting prices or purchases to work in any native build:
+| Package | Active Play product and plan | U.S. renewal price intended for 19 | Introductory offer |
+| --- | --- | --- | --- |
+| $rc_monthly | recoveryroad_monthly:recoveryroad-base-monthly | $7.99 per month | rr-trial-7d |
+| $rc_annual | recoveryroad_yearly:recoveryroad-baseplan-yearly | $39.99 per year | rr-trial-7d |
 
-1. **Apps** — Add your iOS app (`com.webiq.recoveryroad`) and Android app (`com.webiq.recoveryroad`) and upload store credentials as RevenueCat requires.
-2. **Products** — Create subscription / non-consumable products that match identifiers in App Store Connect and Google Play (exact ID match).
-3. **Entitlement** — Create an entitlement named **`RecoveryRoad Premium`** (must match `REVENUECAT_PRO_ENTITLEMENT_ID` in [`constants/revenueCatPublicConfig.ts`](../constants/revenueCatPublicConfig.ts)). Attach all premium products to this entitlement. If the dashboard id differs, set `EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_ID` in `.env` / EAS to the exact dashboard identifier.
-4. **Offering** — The production **Current** offering must be the offering that holds live App Store and Google Play products (currently identifier **`RecoveryRoad`**). Do not leave a Test Store-only **`default`** offering as Current. Keep package identifiers **`$rc_monthly`**, **`$rc_annual`**, and optionally **`$rc_lifetime`**. The custom paywall maps friendly labels for those package ids; other package identifiers still appear as generic plan rows using store metadata.
-5. **Paywalls (optional)** — If you design a hosted paywall in RevenueCat, link it to that offering. The app can present it via **Preview RevenueCat dashboard paywall** on the Premium upgrade screen in development builds (`__DEV__`), using [`react-native-purchases-ui`](../package.json).
+Both Play offers were saved in Draft for the United States. Each has one free seven-day phase for people who have never subscribed to this app. Choosing a plan requires store confirmation. Eligible users pay at the end of the trial unless they cancel. Other users see regular pricing when the store returns only a base plan. Store renewal dates take precedence over any local reminder.
 
-Canonical identifiers for docs are also listed in [`constants/revenueCatPublicConfig.ts`](../constants/revenueCatPublicConfig.ts).
+The active U.S. annual price is still $49.99. The app excludes an unexpected U.S. price from checkout. The new annual option is therefore unavailable until the store returns the approved price. The active monthly option can appear at its regular price while the trial is inactive. Do not advertise a trial until the offers are active. Canadian prices are store localized and the U.S. drafts exclude Canada.
 
-## EAS / local environment variables
+## Release dependencies
 
-The Purchases SDK reads **public** API keys at build time:
+1. Keep both offers in Draft while version 17 must remain unchanged. Shared Play catalog changes can affect earlier binaries. Do not activate these changes as part of a Git merge, EAS build or Data safety submission.
+2. Before launch, obtain approval to change the shared catalog or provision separate version-specific products. For the shared route, update the U.S. annual price, review subscriber and regional price effects, and activate both approved offers. Never use the inactive monthly plan under the yearly product.
+3. Confirm both packages are attached to the Premium entitlement and inspect the actual purchase sheet with Play license testers. Test a new account, a previously subscribed account, an active subscriber and a Canadian account. Check price, period, eligibility, cancellation, restoration and paid renewal. A store sandbox may accelerate the billing clock. Do not submit the unpublished build without approval.
+4. In a separate iOS release, verify StoreKit introductory offer eligibility and localized prices for PremiumID and RecoveryRoadPremium_Monthly. Android staging does not change App Store Connect.
 
-| Variable | Platform |
-|----------|----------|
-| `EXPO_PUBLIC_REVENUECAT_IOS_API_KEY` | iOS (`appl_…`) |
-| `EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY` | Android (`goog_…`) |
-| `EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_ID` | Optional override if dashboard entitlement id differs from `RecoveryRoad Premium` |
+## Access regression checks
 
-- **EAS Build (TestFlight / App Store):** Variables must be on the **`production`** environment (not only a legacy project secret). Example:
-  ```bash
-  eas env:create --name EXPO_PUBLIC_REVENUECAT_IOS_API_KEY --value <appl_…> --environment production --visibility secret
-  eas env:create --name EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_ID --value "RecoveryRoad Premium" --environment production --visibility plaintext
-  ```
-  After `eas build -p ios --profile production`, confirm **Settings → Subscription status** shows **Store key in build: yes**. If it shows **no**, the binary was built without the key—subscriptions will not unlock.
-- **Local native runs:** Copy [`.env.example`](../.env.example) to `.env` and fill values, or export the variables in your shell before `expo run:ios` / `expo run:android`.
-
-Without the platform key in the **build** that is installed, `purchasesApiKeyConfigured` is false and premium cannot sync from RevenueCat.
-
-## Preview paywall on a development client
-
-Subscriptions do **not** run in Expo Go. Use a **development build** or release-style binary:
-
-1. Configure RevenueCat as above and set the `EXPO_PUBLIC_REVENUECAT_*` key for the platform you are testing.
-2. Run `npm run start:dev-client` (or your usual LAN script) and open the app from a dev client install.
-3. From **Settings → Upgrade to Premium** or **Plans & benefits → Upgrade to Premium**, confirm the **RevenueCat hosted paywall** opens with **localized prices** from the store.
-4. In **`__DEV__`**, use **Preview RevenueCat dashboard paywall** to open the RevenueCat-hosted paywall modal (requires a paywall configured in the dashboard for the current offering).
-5. Complete a purchase or restore with a **sandbox** App Store / Play account and confirm **`RecoveryRoad Premium`** becomes active in RevenueCat.
-6. In **`__DEV__`**, open **Settings** and note **RevenueCat customer ID** to look up the same customer in the RevenueCat dashboard after purchase.
-
-## Post-purchase verification (app)
-
-After a sandbox purchase, the app syncs with the store (iOS when supported), then retries `getCustomerInfo` at **0 / 1s / 2.5s / 5s** before treating Premium as unlocked. Entitlements resolve from the configured id (`RecoveryRoad Premium`), short aliases (`premium`, `pro`), or a single active entitlement if only one exists.
-
-If the paywall reports success but Settings still shows **Upgrade**:
-
-1. Open **Settings → Subscription status** (visible when not premium) and compare **Active entitlements** vs **Expected entitlement**.
-2. In RevenueCat → **Customers**, search the **RevenueCat customer ID** from Settings and confirm the entitlement is active.
-3. Use **Restore purchases** once the dashboard shows the entitlement on that customer.
-
-In **`__DEV__`**, Metro also logs active entitlement keys when purchase completes but tier stays free.
-
-## Preconditions
-
-- Production RevenueCat iOS/Android API keys are set for the release build.
-- Native in-app purchases are integrated (e.g. RevenueCat Purchases SDK) so checkout and restore use **App Store / Google Play**, not the dev-only REST receipt path in `SubscriptionProvider`.
-
-## Scenarios
-
-1. **Upgrade (new subscriber)**  
-   Open Premium / plans, complete purchase with a **sandbox** store account, confirm **Settings → Premium active** (not only the paywall success message), premium gates unlock, and the correct entitlement appears in RevenueCat for the dev customer id when applicable.
-
-2. **Restore**  
-   After purchase, delete app data or reinstall, tap **Restore**, confirm premium returns when signed into the same store account.
-
-3. **Expiration / lapse**  
-   Let a sandbox subscription expire (or revoke in App Store Connect / Play Console), pull to refresh or reopen app, confirm premium gates reappear and `subscription` tier returns to free when RC reports inactive entitlement.
-
-4. **Manage subscription**  
-   From Settings (or Premium screen), open **App Store subscriptions** / **Play subscriptions** and confirm the subscription is listed and cancellable there.
-
-5. **Negative: no local bypass**  
-   With network off or invalid RC key, confirm **Restore** does **not** unlock premium and **no** “Premium Activated (dev)” style alerts appear.
-
-6. **Premium upgrade screen**  
-   With no native IAP wired, confirm **Start Premium** does not perform a fake checkout (dev-only REST path is blocked in release).
+* Free works without store connectivity or a payment method. Verify urgent help, breathing, logs, journal, contacts, private sharing and milestones. Check one tracker, one photo and one statement, seven calendar days of charts, the first workbook section, daily goal and starter guides.
+* Premium unlocks extra trackers with individual start dates, motivation reminders, the workbook, guided programs, personalized daily suggestions, patterns, older chart periods and partner tools. Verify notification permission, pause, opt-out and a trial reminder two days before the store-provided expiration. Partner prompts are local and never message another person.
+* Let entitlement expire with a feature open. Verify limits return and saved notes, workbook answers, previous check-ins, goals and partner records remain readable. Restore via the original store account. Refuse checkout when the selected price or offer changes. A subscription does not create a cloud recovery backup.
+* Run the test script, TypeScript checks and Android export before signing. Use EAS profile android19 only when the remote version code is 19 and auto-submit is off.

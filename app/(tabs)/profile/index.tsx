@@ -209,10 +209,14 @@ export default function ProfileScreen() {
 
   const handleToggleAddiction = useCallback((type: string) => {
     Haptics.selectionAsync();
+    if (!isPremium && !tempAddictions.includes(type) && tempAddictions.length) {
+      Alert.alert('One tracker on Free','Deselect the current tracker to switch, or use Premium to add another.');
+      return;
+    }
     setTempAddictions((prev) =>
       prev.includes(type) ? prev.filter((t) => t !== type) : [...prev, type]
     );
-  }, []);
+  }, [isPremium,tempAddictions]);
 
   const handleSaveAddictions = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);

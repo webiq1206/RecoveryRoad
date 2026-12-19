@@ -1,3 +1,6 @@
+import { useSubscription } from '../providers/SubscriptionProvider';
+import { PlanLink } from '../components/PlanTools';
+import {starterPrompts,extraPrompts} from '../utils/recoveryAccess';
 import { fieldGuideToolTones } from '../constants/fieldGuideToolTones';
 import React, { useState, useCallback } from 'react';
 import { View, Text, StyleSheet, TextInput, Pressable, Alert, KeyboardAvoidingView, Platform } from 'react-native';
@@ -23,6 +26,7 @@ export default function NewJournalScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const {prompt}=useLocalSearchParams<{prompt?:string}>();
+  const {isPremium}=useSubscription();
   const [activePrompt,setActivePrompt]=useState(prompt??'');
   const [showPrompts,setShowPrompts]=useState(false);
   const { addJournalEntry } = useJournal();
@@ -121,9 +125,10 @@ export default function NewJournalScreen() {
           <Text style={styles.label}>YOUR THOUGHTS</Text>
           <PreviewButton quiet whiteChoice label={showPrompts?'Hide prompts':'Need a prompt?'} onPress={()=>setShowPrompts(x=>!x)}/>
           {showPrompts&&<View style={{gap:7,marginTop:8,marginBottom:8}}>
-            {['What happened?','What did I feel?','What might help next time?'].map(q=><PreviewButton quiet whiteChoice key={q} label={q} onPress={()=>{setActivePrompt(q);setShowPrompts(false);}}/>)}
+            {(isPremium?[...starterPrompts,...extraPrompts]:starterPrompts).map(q=><PreviewButton quiet whiteChoice key={q} label={q} onPress={()=>{setActivePrompt(q);setShowPrompts(false);}}/>)}
             <GroupArticles group="journal" surfaces={[whiteGuideSurface]}/>
           </View>}
+          {showPrompts&&!isPremium&&<PlanLink label="More prompts with Premium"/>}
           {!!activePrompt&&<View style={{...whiteGuideSurface,borderWidth:1,borderRadius:13,padding:10,marginVertical:8,gap:6}}>
             <Text style={[ui.text,{color:"#000000"}]}>{activePrompt}</Text><PreviewButton quiet whiteChoice label="Clear prompt" onPress={()=>setActivePrompt('')}/>
           </View>}

@@ -1,3 +1,6 @@
+import {PlanLink} from '../../../components/PlanTools';
+import {GuideScreen} from '../../../components/FieldGuideUI';
+import {previewStyles as archiveUI} from '../../../components/PreviewRecoveryUI';
 import React, { useState, useCallback, useMemo, useRef, useEffect } from 'react';
 import {
   View,
@@ -792,7 +795,19 @@ export default function RebuildScreen() {
   const { hasFeature } = useSubscription();
   const { openPremiumPaywall } = useOpenPremiumPaywall();
 
-  if (!(Platform.OS === 'web' && process.env.EXPO_PUBLIC_RR_BUILD_PREVIEW === '1') && !hasFeature('rebuild_programs')) {
+  if (!hasFeature('rebuild_programs')) {
+    const saved=[
+      ...(rebuildData.confidenceMilestones??[]).map(m=>m.title+' · '+m.description),
+      ...rebuildData.habits.map(h=>h.oldTrigger+' → '+h.newHabit),
+      ...rebuildData.routines.map(r=>[r.time,r.title,r.description].filter(Boolean).join(' · ')),
+      ...rebuildData.goals.map(g=>[g.title,g.description,...(g.milestoneSteps??[]).map(s=>s.title)].filter(Boolean).join(' · ')),
+      ...(rebuildData.identityProgram?.exerciseResponses??[]).map(x=>x.response),
+      ...(rebuildData.identityProgram?.values??[]).map(x=>x.label),
+    ];
+    if(saved.length)return <GuideScreen title="Your saved plan" subtitle="Your entries stay available when you return to Free.">
+      {saved.map((line,i)=><Text key={i} selectable style={archiveUI.text}>{line}</Text>)}
+      <PlanLink label="Continue your program with Premium"/>
+    </GuideScreen>;
     return (
       <View style={styles.container}>
         <Stack.Screen

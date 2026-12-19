@@ -1,3 +1,5 @@
+import { useSubscription } from '../providers/SubscriptionProvider';
+import {trackerSelection} from '../utils/recoveryAccess';
 import React, { useState } from 'react';
 import { RecoveryWelcomeHero } from './RecoveryWelcomeHero';
 import { parseRecoveryDate } from '../utils/recoveryDateFormat';
@@ -15,6 +17,7 @@ import { getLocalDateKey } from '../utils/checkInDate';
 
 const quickHabits = ['Alcohol', 'Smoking', 'Vaping', 'Other'];
 export function RecoveryQuickStart() {
+  const {isPremium}=useSubscription();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { profile, updateProfile, isLoading } = useUser();
@@ -63,10 +66,10 @@ export function RecoveryQuickStart() {
         <Text style={ui.text}>A private place to count your days, check in, and write down what helps. No name needed.</Text>
         <View style={ui.card}>
           <Text style={ui.section}>What would you like to track?</Text>
-          <Text style={ui.small}>Pick one or more. You can change this later.</Text>
+          <Text style={ui.small}>{isPremium?'Choose one or more.':'Choose one to start. Premium adds more trackers.'} You can change this later.</Text>
           <View style={ui.row}>{(expanded ? ADDICTION_TYPES : quickHabits).map((habit) =>
             <PreviewButton key={habit} label={habit} quiet selected={habits.includes(habit)}
-              onPress={() => setHabits(habits.includes(habit) ? habits.filter((x) => x !== habit) : [...habits, habit])} />
+              onPress={() => setHabits(trackerSelection(habits,habit,isPremium))} />
           )}</View>
           {otherSelected && <View style={{gap:5}}>
             <Text style={ui.small}>What else would you like to track?</Text>

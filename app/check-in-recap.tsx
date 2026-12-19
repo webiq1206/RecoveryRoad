@@ -1,3 +1,5 @@
+import {weekEntries} from '../utils/recoveryAccess';
+import {getLocalDateKey} from '../utils/checkInDate';
 import React, { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { GuideScreen, Panel } from '../components/FieldGuideUI';
@@ -9,8 +11,8 @@ export default function CheckInRecap() {
   const { load, entries, ready } = useQuickCheckInStore();
   const [error, setError] = useState(false);
   useEffect(() => { void load().catch(() => setError(true)); }, [load]);
-  const summary = reflectionSummary(entries);
-  return <GuideScreen title="Daily Check-in recap" kicker="YOUR PROGRESS" subtitle="A look at your last seven check-ins. Skipped answers don’t count.">
+  const summary = reflectionSummary(weekEntries(entries,getLocalDateKey()));
+  return <GuideScreen title="Daily Check-in recap" kicker="YOUR PROGRESS" subtitle="A look at the last seven days. Skipped answers don’t count.">
     <Panel tone="ice" testID="fg-check-in-recap">
       {error ? <Text accessibilityRole="alert" style={ui.error}>Could not load check-ins.</Text> :
        !ready ? <Text style={ui.text}>Loading your check-ins…</Text> : summary.count < 3 ?

@@ -34,5 +34,8 @@ export default function SimpleSupport() {
       <GuideRow surface={row} title="Find ongoing support" onPress={() => router.push({pathname:'/recovery-guide',params:{id:'ongoing'}})} />
       <GuideRow surface={row} title="Find helplines and resources" onPress={() => router.push('/preview-help-directory')} />
     </View>
+    <View style={ui.card}><Text style={ui.section}>Accountability</Text>
+      <GuideRow surface={row} title="Commitments and partners" detail="Make a commitment for free. Premium adds partner check-in reminders." onPress={()=>router.push('/accountability')}/>
+    </View>
   </ScreenScrollView>;
 }

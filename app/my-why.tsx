@@ -1,3 +1,6 @@
+import { useSubscription } from '../providers/SubscriptionProvider';
+import { PlanLink } from '../components/PlanTools';
+import {canAddReminder} from '../utils/recoveryAccess';
 import { File, Paths } from 'expo-file-system';
 
 // Only clean temporary copies in our sandbox. Leave the original photo untouched.
@@ -21,7 +24,7 @@ import {MY_WHY_LABEL,selectMyWhy,updateMyWhy,useMyWhy,type WhyReminder} from '..
 import {getLocalDateKey} from '../utils/checkInDate';
 
 const whiteField={backgroundColor:'#FFFFFF',color:'#000000',minHeight:100,textAlignVertical:'top' as const};
-const maxPhotos=12;
+
 
 export default function MyWhyScreen(){
   const params=useLocalSearchParams<{view?:string;id?:string;from?:string}>();
@@ -30,7 +33,9 @@ export default function MyWhyScreen(){
 function MyWhyView({view='home',id,from}:{view?:string;id?:string;from?:string}){
   const router=useRouter();
   const {data,ready,error:loadError}=useMyWhyData();
+  const {isPremium}=useSubscription();
   const current=data.entries.find(x=>x.id===id);
+  const allowed=(kind:'text'|'photo',entries=data.entries)=>canAddReminder(isPremium,entries,kind,!!current?.[kind]);
   const [text,setText]=useState(current?.text??'');
   const [photo,setPhoto]=useState('');
   const [busy,setBusy]=useState(false);
@@ -48,8 +53,8 @@ function MyWhyView({view='home',id,from}:{view?:string;id?:string;from?:string})
     if(busy)return;setBusy(true);setError('');try{await fn();}catch(e){setError(e instanceof Error?e.message:'Could not complete that action.');}finally{setBusy(false);}
   }
   async function pick(camera:boolean){
-    const count=useMyWhy.getState().data.entries.filter(x=>x.photo).length;
-    if(!current?.photo&&count>=maxPhotos)throw new Error('Remove a photo reminder before adding another.');
+
+    if(!allowed('photo',useMyWhy.getState().data.entries))return;
     if(camera&&Platform.OS!=='web'){
       const permission=await ImagePicker.requestCameraPermissionsAsync();
       if(!permission.granted)throw new Error('Camera access wasn’t granted. Use Choose From Library or allow camera access in device settings.');
@@ -77,14 +82,14 @@ function MyWhyView({view='home',id,from}:{view?:string;id?:string;from?:string})
   function saveText(){
     const value=text.trim();if(!value)return;
     const rid=current?.id??randomUUID();
-    void run(async()=>{await updateMyWhy(x=>({...x,entries:current?x.entries.map(e=>e.id===rid?{...e,text:value}:e):[...x.entries,{id:rid,text:value}]}));back();});
+    void run(async()=>{await updateMyWhy(x=>{if(!allowed('text',x.entries))throw new Error('Free includes one statement. Edit it or choose Premium.');return {...x,entries:current?x.entries.map(e=>e.id===rid?{...e,text:value}:e):[...x.entries,{id:rid,text:value}]};});back();});
   }
   function savePhoto(){
     if(!photo)return;
     const rid=randomUUID();
     void run(async()=>{
       await updateMyWhy(x=>{
-        if(!current?.photo&&x.entries.filter(e=>e.photo).length>=maxPhotos)throw new Error('You have reached the photo reminder limit.');
+        if(!allowed('photo',x.entries))throw new Error('Free includes one photo. Edit your existing reminder or choose Premium.');
         return {...x,pinned:x.pinned===current?.id&&current?rid:x.pinned,entries:current?x.entries.map(e=>e.id===current.id?{...e,id:rid,photo:true}:e):[...x.entries,{id:rid,photo:true}]};
       },{id:rid,data:photo},current?.photo?current.id:undefined);back();
     });
@@ -110,6 +115,9 @@ function MyWhyView({view='home',id,from}:{view?:string;id?:string;from?:string})
     }));
   }
   const isText=view==='text', isPhoto=view==='photo', isEdit=view==='edit', isList=view==='text-list'||view==='photo-list';
+  if(ready&&((isPhoto&&!allowed('photo'))||(isText&&!allowed('text'))))return <GuideScreen title={MY_WHY_LABEL}>
+    <Panel><Text style={ui.text}>Free includes one photo and one statement. Change either at any time. Premium lets you add more.</Text>
+      <PreviewButton quiet label="Edit reminders" onPress={()=>go('edit')}/><PlanLink/></Panel></GuideScreen>;
   const title=isText?'Remind yourself why you’re doing this...':isPhoto?'Add a photo':isEdit?'Edit Reminders':view==='text-list'?'Text reminders':view==='photo-list'?'Photo reminders':MY_WHY_LABEL;
   const reminder=selectMyWhy(data,getLocalDateKey(),false);
   return <GuideScreen title={title} kicker={MY_WHY_LABEL.toUpperCase()} toolTone={from==='urge'?'urge':'newYou'}>

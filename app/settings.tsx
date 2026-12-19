@@ -181,11 +181,7 @@ export default function SettingsScreen() {
                 style={({ pressed }) => [styles.settingRow, pressed && { opacity: 0.85 }]}
                 onPress={() => {
                   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                  if (Platform.OS === 'web') {
-                    router.push({ pathname: '/settings-action', params: { action: 'upgrade' } });
-                  } else {
-                    void openPremiumPaywall();
-                  }
+                  void openPremiumPaywall();
                 }}
                 testID="settings-upgrade"
               >
@@ -468,6 +464,7 @@ export default function SettingsScreen() {
               </View>
               {key==='morningCheckin'&&notificationPreferences?.enabled&&notificationPreferences.morningCheckin&&
                 <View style={{paddingHorizontal:14,paddingBottom:14,gap:7}}>
+                  {!isPremium ? <SettingsChoice label={'Daily at '+displayDailyCheckInTime(dailyTime)+' · Customize with Premium'} onPress={()=>void openPremiumPaywall()}/> : <>
                   <Text style={styles.settingValue}>Reminder time (your local time)</Text>
                   <TextInput testID="daily-check-in-reminder-time" accessibilityLabel="Daily check-in reminder time"
                     value={timeDraft} onChangeText={value=>{setTimeDraft(value);setTimeError('');setTimeSaved(false);}}
@@ -475,7 +472,7 @@ export default function SettingsScreen() {
                     onSubmitEditing={saveCheckInTime} style={styles.input} />
                   <SettingsChoice label="Save reminder time" onPress={saveCheckInTime}/>
                   {!!timeError&&<Text style={styles.error} accessibilityLiveRegion="polite">{timeError}</Text>}
-                  {timeSaved&&<Text style={styles.settingValue} accessibilityLiveRegion="polite">Reminder time saved.</Text>}
+                  {timeSaved&&<Text style={styles.settingValue} accessibilityLiveRegion="polite">Reminder time saved.</Text>}</> }
                 </View>}
             </React.Fragment>
           ))}

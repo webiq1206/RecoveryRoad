@@ -2,8 +2,9 @@ import { randomUUID } from 'expo-crypto';
 import createContextHook from '@nkzw/create-context-hook';
 import AsyncStorage from '../core/persistence/privateStorage';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useState, useEffect, useCallback, useMemo, useRef, type MutableRefObject } from 'react';
-import { Platform, Alert } from 'react-native';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { planFromPackage, validAccess, type StorePlan } from '../utils/premiumPlans';
+import { AppState, Platform } from 'react-native';
 import type {
   CustomerInfo,
   CustomerInfoUpdateListener,
@@ -177,40 +178,6 @@ export interface RCOffering {
   packages: RCPackage[];
 }
 
-const MOCK_OFFERINGS: RCOffering[] = [
-  {
-    identifier: 'default',
-    description: 'Development / Sandbox Offering',
-    packages: [
-      {
-        identifier: '$rc_monthly',
-        packageType: 'MONTHLY',
-        product: {
-          identifier: 'recoveryroad_monthly',
-          title: 'Monthly Premium (Dev)',
-          description: 'Unlock all premium features monthly',
-          price: 9.99,
-          priceString: '$9.99',
-          currencyCode: 'USD',
-        },
-      },
-      {
-        identifier: '$rc_annual',
-        packageType: 'ANNUAL',
-        product: {
-          // Google Play product id (RC Android: recoveryroad_yearly:recoveryroad-baseplan-yearly).
-          identifier: 'recoveryroad_yearly',
-          title: 'Annual Premium (Dev)',
-          description: 'Unlock all premium features annually',
-          price: 59.99,
-          priceString: '$59.99',
-          currencyCode: 'USD',
-        },
-      },
-    ],
-  },
-];
-
 const DEFAULT_STATE: SubscriptionState = {
   tier: 'free',
   subscribedAt: null,
@@ -274,15 +241,17 @@ function mapPurchasesOfferingToRC(offering: PurchasesOffering): RCOffering {
   };
 }
 
-function repopulateNativePackageMap(
-  mapRef: MutableRefObject<Map<string, PurchasesPackage>>,
-  offering: PurchasesOffering | null | undefined,
-) {
-  mapRef.current.clear();
-  if (!offering) return;
-  for (const pkg of offering.availablePackages) {
-    mapRef.current.set(pkg.product.identifier, pkg);
-  }
+async function loadStorePlans() {
+  const sdk = requirePurchases();
+  const data = await sdk.getOfferings();
+  const current = data.all.RecoveryRoad ?? data.current;
+  const packages = current?.availablePackages ?? [];
+  const eligibility = Platform.OS === 'ios' && packages.length
+    ? await sdk.checkTrialOrIntroductoryPriceEligibility(packages.map(p => p.product.identifier))
+    : undefined;
+  const plans = packages.map(pkg => planFromPackage(pkg, Platform.OS,
+    Platform.OS === 'ios' && eligibility?.[pkg.product.identifier]?.status === 2 /* RevenueCat ELIGIBLE */)).filter((plan): plan is StorePlan => !!plan);
+  return { plans, offerings: current ? [mapPurchasesOfferingToRC(current)] : [] };
 }
 
 export type ResolvedPremiumEntitlement = {
@@ -347,47 +316,12 @@ export function resolveActivePremiumEntitlement(info: CustomerInfo): ResolvedPre
     }
   }
 
-  const activeKeys = Object.keys(active);
-  if (activeKeys.length === 1) {
-    const key = activeKeys[0];
-    const ent = active[key];
-    if (ent?.isActive) {
-      if (__DEV__) {
-        console.log('[Subscription] Using sole active entitlement:', key);
-      }
-      return { entitlement: ent, identifier: key, source: 'sole_active' };
-    }
-  }
-
-  if (activeKeys.length > 1) {
-    for (const key of activeKeys) {
-      const lower = key.toLowerCase();
-      if (lower.includes('premium') || lower.includes('recovery')) {
-        const ent = active[key];
-        if (ent?.isActive) {
-          if (__DEV__) {
-            console.log('[Subscription] Using premium-like active entitlement:', key);
-          }
-          return { entitlement: ent, identifier: key, source: 'sole_active' };
-        }
-      }
-    }
-    const firstActiveKey = activeKeys.find((key) => active[key]?.isActive);
-    if (firstActiveKey) {
-      const ent = active[firstActiveKey];
-      if (__DEV__) {
-        console.log('[Subscription] Using first active entitlement:', firstActiveKey);
-      }
-      return { entitlement: ent, identifier: firstActiveKey, source: 'sole_active' };
-    }
-  }
-
   return { entitlement: null, identifier: null, source: null };
 }
 
 function subscriptionStateFromCustomerInfo(info: CustomerInfo): SubscriptionState {
   const { entitlement: pro } = resolveActivePremiumEntitlement(info);
-  if (!pro) {
+  if (!pro || !validAccess('premium', pro.expirationDate)) {
     return DEFAULT_STATE;
   }
   const expiresAt = pro.expirationDate ?? null;
@@ -493,7 +427,7 @@ export const [SubscriptionProvider, useSubscription] = createContextHook(() => {
     expectedEntitlementId: REVENUECAT_PRO_ENTITLEMENT_ID,
   });
 
-  const nativePackagesByProductId = useRef<Map<string, PurchasesPackage>>(new Map());
+
 
   const purchasesApiKeyConfigured = isPurchasesApiKeyConfigured();
   const shouldUseNativePurchases =
@@ -517,7 +451,7 @@ export const [SubscriptionProvider, useSubscription] = createContextHook(() => {
       setCustomerInfo(null);
       setRcUserId('');
       setStorePurchasesReady(false);
-      nativePackagesByProductId.current.clear();
+
       setSubscriptionDiagnostics({
         activeEntitlementKeys: [],
         lastEntitlementSource: null,
@@ -547,9 +481,9 @@ export const [SubscriptionProvider, useSubscription] = createContextHook(() => {
   }, [queryClient]);
 
   const persistSubscription = useCallback(async (next: SubscriptionState) => {
-    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     setSubscription(next);
     queryClient.setQueryData(['subscription'], next);
+    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next)).catch(() => {});
   }, [queryClient]);
 
   const applyCustomerInfo = useCallback(
@@ -612,8 +546,8 @@ export const [SubscriptionProvider, useSubscription] = createContextHook(() => {
           console.log(
             '[Subscription] Play Billing unavailable — continuing without store offerings.',
           );
-          // Still mark ready so the rest of the app loads; offerings query returns mocks.
-          setStorePurchasesReady(true);
+          // Free features remain available when Play Billing is offline.
+          setStorePurchasesReady(false);
           return;
         }
         console.log('[Subscription] Purchases setup failed:', e);
@@ -631,33 +565,10 @@ export const [SubscriptionProvider, useSubscription] = createContextHook(() => {
 
   const offeringsQuery = useQuery({
     queryKey: ['rc_offerings', rcUserId, storePurchasesReady],
-    queryFn: async (): Promise<RCOffering[]> => {
-      if (!shouldUseNativePurchases) {
-        return MOCK_OFFERINGS;
-      }
-      if (!storePurchasesReady) {
-        return [];
-      }
-      try {
-        const data = await requirePurchases().getOfferings();
-        const current = data.current;
-        repopulateNativePackageMap(nativePackagesByProductId, current);
-        if (!current) {
-          return MOCK_OFFERINGS;
-        }
-        return [mapPurchasesOfferingToRC(current)];
-      } catch (e) {
-        if (isBillingUnavailableError(e)) {
-          console.log(
-            '[Subscription] Offerings unavailable (no Play Billing). Using local plan list.',
-          );
-          return MOCK_OFFERINGS;
-        }
-        throw e;
-      }
-    },
-    enabled: !!rcUserId && storePurchasesReady,
-    staleTime: 1000 * 60 * 30,
+    queryFn: loadStorePlans,
+    enabled: !!rcUserId && storePurchasesReady && shouldUseNativePurchases,
+    staleTime: 60_000,
+    retry: 1,
   });
 
   const subscriptionQuery = useQuery({
@@ -697,44 +608,26 @@ export const [SubscriptionProvider, useSubscription] = createContextHook(() => {
     storePurchasesReady,
   ]);
 
-  const refreshOfferingsPackageMap = useCallback(async () => {
-    if (!storePurchasesReady || !shouldUseNativePurchases) return;
-    try {
-      const data = await requirePurchases().getOfferings();
-      repopulateNativePackageMap(nativePackagesByProductId, data.current);
-    } catch (e) {
-      if (isBillingUnavailableError(e)) {
-        console.log('[Subscription] refreshOfferings skipped — Play Billing unavailable.');
-        return;
-      }
-      throw e;
-    }
-  }, [storePurchasesReady, shouldUseNativePurchases]);
-
   const purchaseMutation = useMutation({
-    mutationFn: async (storeProductId: string) => {
-      if (!shouldUseNativePurchases) {
-        const next: SubscriptionState = {
-          tier: 'premium',
-          subscribedAt: new Date().toISOString(),
-          expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-        };
-        await persistSubscription(next);
-        return next;
+    mutationFn: async (fingerprint: string) => {
+      if (!shouldUseNativePurchases || !storePurchasesReady) throw new Error('STORE_UNAVAILABLE');
+      const sdk = requirePurchases();
+      const info = await sdk.getCustomerInfo();
+      if (resolveActivePremiumEntitlement(info).entitlement || customerInfoHasActiveStoreSubscription(info)) {
+        applyCustomerInfoRef.current(info);
+        throw new Error('ALREADY_SUBSCRIBED');
       }
-      if (!storePurchasesReady) {
-        throw new Error('The store is still connecting. Please try again in a moment.');
-      }
-      let pkg = nativePackagesByProductId.current.get(storeProductId);
-      if (!pkg) {
-        await refreshOfferingsPackageMap();
-        pkg = nativePackagesByProductId.current.get(storeProductId);
-      }
-      if (!pkg) {
-        throw new Error('That plan could not be loaded yet. Try this screen again in a moment.');
+      const { plans } = await loadStorePlans();
+      const plan = plans.find(p => p.fingerprint === fingerprint);
+      if (!plan) {
+        await offeringsQuery.refetch();
+        throw new Error('OFFER_CHANGED');
       }
       try {
-        const { customerInfo } = await requirePurchases().purchasePackage(pkg);
+        const { customerInfo } = plan.option
+          ? await sdk.purchaseSubscriptionOption(plan.option)
+          : await sdk.purchasePackage(plan.pkg);
+        applyCustomerInfoRef.current(customerInfo);
         await queryClient.invalidateQueries({ queryKey: ['rc_offerings', rcUserId] });
         const refreshed = await refreshPremiumStateAfterStoreAction(applyCustomerInfoRef.current);
         if (refreshed.tier !== 'premium') {
@@ -760,15 +653,7 @@ export const [SubscriptionProvider, useSubscription] = createContextHook(() => {
 
   const restoreMutation = useMutation({
     mutationFn: async () => {
-      if (!shouldUseNativePurchases) {
-        const next: SubscriptionState = {
-          tier: 'premium',
-          subscribedAt: new Date().toISOString(),
-          expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-        };
-        await persistSubscription(next);
-        return { restored: true };
-      }
+      if (!shouldUseNativePurchases) throw new Error('STORE_UNAVAILABLE');
       if (!storePurchasesReady) {
         throw new Error('Restore is only available in the iOS and Android apps once the store has finished connecting.');
       }
@@ -778,17 +663,32 @@ export const [SubscriptionProvider, useSubscription] = createContextHook(() => {
     },
   });
 
-  const isPremium = useMemo(() => subscription.tier === 'premium', [subscription.tier]);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const refresh = () => {
+      setNow(Date.now());
+      if (storePurchasesReady && shouldUseNativePurchases) {
+        void requirePurchases().getCustomerInfo().then(applyCustomerInfoRef.current).catch(() => {});
+      }
+    };
+    const listener = AppState.addEventListener('change', value => { if (value === 'active') refresh(); });
+    const delay = Date.parse(subscription.expiresAt ?? '') - Date.now();
+    const timer = delay > 0 ? setTimeout(refresh, Math.min(delay + 50, 2_000_000_000)) : undefined;
+    return () => { listener.remove(); clearTimeout(timer); };
+  }, [subscription.expiresAt, now, shouldUseNativePurchases, storePurchasesReady]);
+  const isPremium = validAccess(subscription.tier, subscription.expiresAt, Math.max(now, Date.now()));
+  const trial = customerInfo && resolveActivePremiumEntitlement(customerInfo).entitlement;
+  const trialEnd = isPremium && trial?.periodType === 'TRIAL' && trial.willRenew ? trial.expirationDate : null;
 
   const hasFeature = useCallback(
     (feature: PremiumFeature): boolean => {
       if (!isProviderEnterpriseSuiteInBuild() && feature === 'therapist_export') return false;
       if (feature === 'recovery_rooms' && !arePeerPracticeFeaturesEnabled()) return false;
       if (FREE_FEATURES.has(feature)) return true;
-      if (subscription.tier === 'premium') return true;
+      if (isPremium) return true;
       return false;
     },
-    [subscription.tier],
+    [isPremium],
   );
 
   const getFeatureInfo = useCallback((feature: PremiumFeature) => {
@@ -799,7 +699,7 @@ export const [SubscriptionProvider, useSubscription] = createContextHook(() => {
     restoreMutation.mutate();
   }, [restoreMutation]);
 
-  const offerings = useMemo(() => offeringsQuery.data ?? [], [offeringsQuery.data]);
+  const offerings = useMemo(() => offeringsQuery.data?.offerings ?? [], [offeringsQuery.data]);
 
   const activePremiumDisplay = useMemo((): ActiveSubscriptionDisplay | null => {
     const entitlement = customerInfo
@@ -835,13 +735,6 @@ export const [SubscriptionProvider, useSubscription] = createContextHook(() => {
     [restoreMutation.isPending, restoreMutation.isError, restoreMutation.error],
   );
 
-  const purchase = useCallback(
-    (productId: string) => {
-      purchaseMutation.mutate(productId);
-    },
-    [purchaseMutation],
-  );
-
   const restore = useCallback(() => {
     restoreMutation.mutate();
   }, [restoreMutation]);
@@ -869,149 +762,6 @@ export const [SubscriptionProvider, useSubscription] = createContextHook(() => {
     };
   }, [shouldUseNativePurchases, storePurchasesReady, queryClient, rcUserId, subscription.tier]);
 
-  /**
-   * Presents RevenueCat’s hosted paywall (dashboard-designed). No-op on web or when the SDK is not ready.
-   * Refreshes entitlement state after a successful purchase or restore and verifies premium unlock.
-   */
-  const presentHostedPaywall = useCallback(async (): Promise<HostedPaywallOutcome | null> => {
-    if (Platform.OS === 'web' || !storePurchasesReady) {
-      return null;
-    }
-    if (!shouldUseNativePurchases) {
-      return new Promise((resolve) => {
-        Alert.alert(
-          'Development Mode Paywall',
-          'Would you like to simulate unlocking RecoveryRoad Premium for testing?',
-          [
-            {
-              text: 'Cancel',
-              onPress: () =>
-                resolve({
-                  result: 'CANCELLED' as any,
-                  premiumUnlocked: false,
-                  activeEntitlementKeys: [],
-                }),
-              style: 'cancel',
-            },
-            {
-              text: 'Unlock Premium',
-              onPress: async () => {
-                const next: SubscriptionState = {
-                  tier: 'premium',
-                  subscribedAt: new Date().toISOString(),
-                  expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-                };
-                await persistSubscription(next);
-                resolve({
-                  result: 'PURCHASED' as any,
-                  premiumUnlocked: true,
-                  activeEntitlementKeys: [REVENUECAT_PRO_ENTITLEMENT_ID],
-                });
-              },
-            },
-          ],
-        );
-      });
-    }
-    try {
-      const { default: RevenueCatUI, PAYWALL_RESULT } = await import('react-native-purchases-ui');
-
-      let preInfo = await requirePurchases().getCustomerInfo();
-      applyCustomerInfoRef.current(preInfo);
-      if (shouldReconcileStoreSubscription(preInfo)) {
-        const preReconcile = await refreshPremiumStateAfterStoreAction(applyCustomerInfoRef.current, {
-          restoreBeforeRefresh: true,
-        });
-        if (preReconcile.tier === 'premium') {
-          return {
-            result: PAYWALL_RESULT.NOT_PRESENTED,
-            premiumUnlocked: true,
-            activeEntitlementKeys: preReconcile.activeEntitlementKeys,
-          };
-        }
-        preInfo = preReconcile.customerInfo ?? preInfo;
-      }
-
-      const result = await RevenueCatUI.presentPaywallIfNeeded({
-        requiredEntitlementIdentifier: REVENUECAT_PRO_ENTITLEMENT_ID,
-      });
-
-      if (result === PAYWALL_RESULT.PURCHASED || result === PAYWALL_RESULT.RESTORED) {
-        const refreshed = await refreshPremiumStateAfterStoreAction(applyCustomerInfoRef.current);
-        await queryClient.invalidateQueries({ queryKey: ['rc_offerings', rcUserId] });
-        if (refreshed.tier !== 'premium') {
-          const reconciled = await refreshPremiumStateAfterStoreAction(applyCustomerInfoRef.current, {
-            restoreBeforeRefresh: true,
-          });
-          if (__DEV__ && result === PAYWALL_RESULT.PURCHASED && reconciled.tier !== 'premium') {
-            console.log(
-              '[Subscription] Paywall purchase completed but entitlement not active. Active keys:',
-              reconciled.activeEntitlementKeys,
-              'Expected:',
-              REVENUECAT_PRO_ENTITLEMENT_ID,
-            );
-          }
-          return {
-            result,
-            premiumUnlocked: reconciled.tier === 'premium',
-            activeEntitlementKeys: reconciled.activeEntitlementKeys,
-          };
-        }
-        return {
-          result,
-          premiumUnlocked: true,
-          activeEntitlementKeys: refreshed.activeEntitlementKeys,
-        };
-      }
-
-      if (result === PAYWALL_RESULT.NOT_PRESENTED) {
-        const info = await requirePurchases().getCustomerInfo();
-        applyCustomerInfoRef.current(info);
-        let tier = subscriptionStateFromCustomerInfo(info).tier;
-        let keys = activeEntitlementKeys(info);
-        if (tier !== 'premium' && shouldReconcileStoreSubscription(info)) {
-          const reconciled = await refreshPremiumStateAfterStoreAction(applyCustomerInfoRef.current, {
-            restoreBeforeRefresh: true,
-          });
-          tier = reconciled.tier;
-          keys = reconciled.activeEntitlementKeys;
-        }
-        return {
-          result,
-          premiumUnlocked: tier === 'premium',
-          activeEntitlementKeys: keys,
-        };
-      }
-
-      const info = await requirePurchases().getCustomerInfo();
-      applyCustomerInfoRef.current(info);
-      if (subscriptionStateFromCustomerInfo(info).tier !== 'premium') {
-        const reconciled = await refreshPremiumStateAfterStoreAction(applyCustomerInfoRef.current, {
-          restoreBeforeRefresh: true,
-        });
-        return {
-          result,
-          premiumUnlocked: reconciled.tier === 'premium',
-          activeEntitlementKeys: reconciled.activeEntitlementKeys,
-        };
-      }
-
-      return {
-        result,
-        premiumUnlocked: true,
-        activeEntitlementKeys: activeEntitlementKeys(info),
-      };
-    } catch (e) {
-      console.log('[Subscription] presentHostedPaywall failed:', e);
-      return null;
-    }
-  }, [
-    shouldUseNativePurchases,
-    storePurchasesReady,
-    queryClient,
-    rcUserId,
-  ]);
-
   return useMemo(
     () => ({
       subscription,
@@ -1027,16 +777,17 @@ export const [SubscriptionProvider, useSubscription] = createContextHook(() => {
       featureLabels: FEATURE_LABELS,
       offerings,
       offeringsLoading: offeringsQuery.isLoading,
+      storePlans: offeringsQuery.data?.plans ?? [],
+      reloadPlans: offeringsQuery.refetch,
+      trialEnd,
       activePremiumDisplay,
       managementUrl,
-      purchase,
       purchaseStatus,
       restore,
       restoreStatus,
       purchaseMutation,
       restoreMutation,
       rcUserId,
-      presentHostedPaywall,
       reconcileStoreSubscription,
       subscriptionDiagnostics,
       /** @deprecated Use purchasesApiKeyConfigured */
@@ -1052,16 +803,17 @@ export const [SubscriptionProvider, useSubscription] = createContextHook(() => {
       userIdQuery.isLoading,
       offerings,
       offeringsQuery.isLoading,
+      offeringsQuery.data,
+      offeringsQuery.refetch,
+      trialEnd,
       activePremiumDisplay,
       managementUrl,
-      purchase,
       purchaseStatus,
       restore,
       restoreStatus,
       purchaseMutation,
       restoreMutation,
       rcUserId,
-      presentHostedPaywall,
       reconcileStoreSubscription,
       subscriptionDiagnostics,
       purchasesApiKeyConfigured,

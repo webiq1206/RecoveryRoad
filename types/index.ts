@@ -51,6 +51,8 @@ export interface TimelineEvent {
 export interface UserProfile {
   name: string;
   addictions: string[];
+  trackerStarts?: Record<string,string>;
+  dailyGoal?: string;
   soberDate: string;
   dailyPledgeText?: string;
   dateFormat?: import('../utils/recoveryDateFormat').RecoveryDateFormat;
@@ -585,6 +587,7 @@ export interface NotificationPreferences {
   enabled: boolean;
   morningCheckin: boolean;
   dailyCheckInTime?: string;
+  partnerTime?: string;
   eveningReflection: boolean;
   riskBasedAlerts: boolean;
   milestoneReminders: boolean;

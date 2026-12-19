@@ -1,3 +1,4 @@
+import {DailyDirection} from '../../components/PlanTools';
 import { useFieldTabBackground } from '../../components/FieldGuideUI';
 import { FieldGuideTabHeader } from '../../components/FieldGuideTabHeader';
 import React, { useEffect } from 'react';
@@ -42,5 +43,6 @@ export default function TodayScreen() {
       <PreviewButton label={isDone ? 'Review Daily Check-in' : 'Start Daily Check-in'} quiet disabled={!ready} onPress={() => router.push({ pathname: '/quick-check-in', params: {from: 'today'} })} />
     </LinearGradient>
     <TodayOptionalLogs dateFormat={profile.dateFormat} onStumble={() => router.push('/relapse-recovery')} />
+    {ready && <DailyDirection entries={entries}/>}
   </ScreenScrollView>;
 }

@@ -1,3 +1,4 @@
+import { PlanLink } from '../components/PlanTools';
 import { useUser } from '../core/domains/useUser';
 import { formatRecoveryDate } from '../utils/recoveryDateFormat';
 import React, { useState, useCallback, useMemo, useRef, useEffect } from 'react';
@@ -55,7 +56,7 @@ function WorkbookPremiumGate() {
   const router = useRouter();
   const { openPremiumPaywall } = useOpenPremiumPaywall();
   return <GuideScreen toolTone="workbook" title="Premium exercise" kicker="EXTENDED WORKBOOK">
-    <Text style={ui.text}>The first exercise is free. This exercise is available with Premium.</Text>
+    <Text style={ui.text}>The first section is free. This section is available with Premium.</Text>
     <PreviewButton label="Upgrade to Premium" onPress={() => {
       if (Platform.OS === 'web') router.push({ pathname: '/settings-action', params: { action: 'upgrade' } });
       else void openPremiumPaywall();
@@ -141,6 +142,13 @@ export default function WorkbookSectionScreen() {
   }
 
   if (!canOpenWorkbookExercise(sectionIndex, hasPremium)) {
+    const saved=section.questions.flatMap(q=>{
+      const answer=getWorkbookAnswer(section.id,q.id)?.answer;
+      return answer ? [<Text style={ui.text} key={q.id} selectable>{answer}</Text>] : [];
+    });
+    if(saved.length)return <GuideScreen title={section.title} kicker="SAVED RESPONSES">
+      {saved}<PlanLink label="Continue this workbook with Premium"/>
+    </GuideScreen>;
     return <WorkbookPremiumGate />;
   }
 

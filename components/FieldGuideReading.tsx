@@ -1,3 +1,5 @@
+import { useSubscription } from '../providers/SubscriptionProvider';
+import {PlanLink} from './PlanTools';
 import React, { useMemo, useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -20,12 +22,27 @@ export const groups: Record<string,{title:string;detail:string}> = {
   wellbeing:{title:'Well-being',detail:'Sleep, movement and steadier routines.'},
   reference:{title:'Recovery terms and research',detail:'Plain-language definitions and published statistics.'},
 };
+// Leave safety, support, milestone and privacy resources open from every entry point.
+const starterSlugs = new Set(['start','blog/why-you-sleep-badly-first-30-days-sober','glossary']);
+for (const group of [...Object.keys(groups),'identity']) {
+  const starter=Object.keys(fieldArticles).find(slug=>fieldArticles[slug].group===group);
+  if (starter) starterSlugs.add(starter);
+}
+function premiumReading(slug:string) {
+  const article=fieldArticles[slug];
+  if(!article || starterSlugs.has(slug))return false;
+  if(/withdrawal|overdose|helpline|crisis|emergency|suicide|safety|medical-help|find-help|harm-reduction/.test(slug))return false;
+  if(/^day\/\d+$/.test(slug))return Number(slug.slice(4))>7&&!milestones.some(m=>m.days===Number(slug.slice(4)));
+  if(slug.startsWith('day/milestone/'))return slug!=='day/milestone/week-1';
+  return Object.hasOwn(groups,article.group)||article.group==='identity';
+}
 const route=(r:ReturnType<typeof useRouter>,id:string,palette?:'guides'|'support')=>r.push({pathname:'/recovery-guide',params:{id,...(palette?{palette}:{})}});
 export const articleId=(slug:string)=>'read:'+slug.replace(/^\/+|\/+$/g,'');
 export function ArticleOpener({slug,title,detail,surface,guidePalette=false,supportPalette=false}: {slug:string;title?:string;detail?:string;surface?:React.ComponentProps<typeof GuideRow>['surface'];guidePalette?:boolean;supportPalette?:boolean}) {
   const router=useRouter(), normalized=slug.replace(/^\/+|\/+$/g,'');
   const a=fieldArticles[normalized];
-  return a?<GuideRow surface={surface} title={title??a.title} detail={detail} testID={'fg-open-'+normalized.replaceAll('/','-')} onPress={()=>route(router,articleId(normalized),supportPalette?'support':guidePalette?'guides':undefined)}/>:null;
+  const {isPremium}=useSubscription();
+  return a?<GuideRow surface={surface} title={title??a.title} detail={!isPremium&&premiumReading(normalized)?'Premium':detail} testID={'fg-open-'+normalized.replaceAll('/','-')} onPress={()=>route(router,articleId(normalized),supportPalette?'support':guidePalette?'guides':undefined)}/>:null;
 }
 export function GroupArticles({group,except=[],surfaces,supportPalette=false}: {group:string;except?:string[];supportPalette?:boolean;surfaces?:NonNullable<React.ComponentProps<typeof GuideRow>['surface']>[]}) {
   const list=Object.entries(fieldArticles).filter(([slug,a])=>a.group===group&&!except.includes(slug));
@@ -69,6 +86,11 @@ export function ArticleBlocks({slug,white=false,surface,textColor}: {slug:string
 }
 export function Reading({slug,guidePalette=false,supportPalette=false}: {slug:string;guidePalette?:boolean;supportPalette?:boolean}) {
   const a=fieldArticles[slug];
+  const {isPremium}=useSubscription();
+  if(!isPremium&&premiumReading(slug))return <GuideScreen title={a.title}><Panel>
+    <Text style={ui.text}>Premium includes the full guide library. You can read the introductory guides for free.</Text>
+    <PlanLink/><ArticleOpener slug="start" title="Starting Recovery"/>
+  </Panel></GuideScreen>;
   const health=!!a&&(['alcohol','drugs','nicotine','urgent','food','history'].includes(a.group));
   if(slug==='glossary')return <Glossary guidePalette={guidePalette}/>;
   const isJournalPrompts=slug==='blog/recovery-journal-prompts-that-help';

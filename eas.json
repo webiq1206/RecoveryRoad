@@ -41,6 +41,10 @@
         "resourceClass": "medium"
       }
     },
+    "android19": {
+      "extends": "production",
+      "autoIncrement": false
+    },
     "android18": {
       "extends": "production",
       "autoIncrement": false

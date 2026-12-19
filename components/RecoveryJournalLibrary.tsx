@@ -133,9 +133,9 @@ export function ExtendedWorkbookScreen() {
 
   const handleSectionPress = useCallback((sectionId: string, index: number) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    if (!canOpenWorkbookExercise(index, hasPremium)) { showPremium(); return; }
+    if (!canOpenWorkbookExercise(index, hasPremium) && !workbookAnswers.some(a=>a.sectionId===sectionId)) { showPremium(); return; }
     router.push({ pathname: '/workbook-section', params: { id: sectionId } });
-  }, [hasPremium, router, showPremium]);
+  }, [hasPremium, router, showPremium, workbookAnswers]);
 
   const sectionsForProgress = WORKBOOK_SECTIONS.filter((_, index) => canOpenWorkbookExercise(index, hasPremium));
   let workbookTotalQuestions = 0;
@@ -167,7 +167,7 @@ export function ExtendedWorkbookScreen() {
           <View style={styles.upgradeBannerText}>
             <Text style={styles.upgradeBannerTitle}>Recovery Exercises</Text>
             <Text style={styles.upgradeBannerDesc}>
-              {`The first exercise is free. Premium unlocks the other ${WORKBOOK_SECTIONS.length - 1}.`}
+              {`The first section is free. Premium unlocks the other ${WORKBOOK_SECTIONS.length - 1}.`}
             </Text>
           </View>
           <ChevronRight size={18} color="#D4A574" />
@@ -179,7 +179,7 @@ export function ExtendedWorkbookScreen() {
         <Text style={styles.workbookSubtitle}>
           {hasPremium
             ? `${WORKBOOK_SECTIONS.length} sections, each with ${WORKBOOK_SECTIONS[0].questions.length} exercises to guide your journey`
-            : `1 of ${WORKBOOK_SECTIONS.length} exercises included`}
+            : `1 of ${WORKBOOK_SECTIONS.length} sections included`}
         </Text>
         <View style={styles.overallProgressRow}>
           <View style={styles.overallProgressBg}>
@@ -190,7 +190,7 @@ export function ExtendedWorkbookScreen() {
       </View>
 
       {WORKBOOK_SECTIONS.map((section, index) => {
-        const isLocked = !canOpenWorkbookExercise(index, hasPremium);
+        const isLocked = !canOpenWorkbookExercise(index, hasPremium) && !workbookAnswers.some(a=>a.sectionId===section.id);
         const nQuestions = section.questions.length;
         const answeredCount =
           isLocked

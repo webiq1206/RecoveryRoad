@@ -1,3 +1,5 @@
+import { useSubscription } from '../providers/SubscriptionProvider';
+import {trackerSelection} from '../utils/recoveryAccess';
 import React, { useState, useRef, useCallback, useMemo, useEffect } from 'react';
 import {
   View,
@@ -154,6 +156,7 @@ function FullOnboardingScreen() {
   const [hasStarted, setHasStarted] = useState<boolean>(false);
   const [name, setName] = useState<string>('');
   const [isAnonymous, setIsAnonymous] = useState<boolean>(false);
+  const {isPremium}=useSubscription();
   const [addictions, setAddictions] = useState<string[]>([]);
   const [moneySpentDailyInput, setMoneySpentDailyInput] = useState<string>('');
   const [timeSpentDailyInput, setTimeSpentDailyInput] = useState<string>('');
@@ -675,7 +678,7 @@ function FullOnboardingScreen() {
                   <Pressable
                     key={type}
                     style={[styles.optionChip, selected && styles.optionChipSelected]}
-                    onPress={() => toggleItem(type, addictions, setAddictions)}
+                    onPress={() => setAddictions(trackerSelection(addictions,type,isPremium))}
                     testID={`addiction-${type}`}
                   >
                     <Text style={[styles.optionChipText, selected && styles.optionChipTextSelected]}>{type}</Text>

@@ -25,5 +25,4 @@ export const REVENUECAT_PUBLIC_ENV_KEYS = {
 export const REVENUECAT_STANDARD_PACKAGE_IDENTIFIERS = [
   '$rc_monthly',
   '$rc_annual',
-  '$rc_lifetime',
 ] as const;

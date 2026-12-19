@@ -1,3 +1,4 @@
+import {Trackers} from './PlanTools';
 import { useFieldTabBackground } from './FieldGuideUI';
 import React, { useEffect, useState } from 'react';
 import { trackerUrgeGradientEnd } from '../constants/fieldGuideToolTones';
@@ -108,6 +109,12 @@ export function RecoveryTodayPreview() {
     <View testID="fg-tracker-today-block" style={s.daily}>
       <PreviewButton quiet label="Go to Today" onPress={() => router.push('/(tabs)/today')} />
     </View>
+    <View style={[ui.card,ui.iceCard]}>
+      <Text style={ui.caption}>RECOVERY POINTS</Text>
+      <Text style={ui.section}>{5*(new Set(pledges.filter(p=>p.completed).map(p=>p.date)).size+new Set(entries.map(e=>e.day)).size)} points earned</Text>
+      <Text style={ui.small}>Earn 5 points for each day you pledge and 5 for each day you check in. A slip never subtracts points.</Text>
+    </View>
+    <Trackers/>
   </ScreenScrollView>;
 }
 const s=StyleSheet.create({

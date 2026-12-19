@@ -1,3 +1,5 @@
+import { useSubscription } from '../providers/SubscriptionProvider';
+import { PlanLink } from '../components/PlanTools';
 import React,{ useCallback,useEffect,useRef,useState } from 'react';
 import { Alert, Linking, Text, TextInput, View } from 'react-native';
 import AsyncStorage from '../core/persistence/privateStorage';
@@ -77,6 +79,7 @@ function Milestone({day}:{day:number}) {
 }
 function Exercise({id,supportPalette=false}:{id:ExerciseId;supportPalette?:boolean}) {
   const e=exercises[id],router=useRouter();
+  const {isPremium}=useSubscription();
   const newYou = workbook.includes(id) || id==='future-self';
   const [text,setText]=useState(''),[ready,setReady]=useState(false),[saved,setSaved]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false);
   const pending=useRef(false);
@@ -84,6 +87,9 @@ function Exercise({id,supportPalette=false}:{id:ExerciseId;supportPalette?:boole
     AsyncStorage.getItem(key(id)).then(value=>{if(active){setText(id==='values'&&value?.trim()==='dddhjbb hi k'?'':value??'');setReady(true);}}).catch(()=>{if(active)setError('Could not open this note. Go back and try again.');});
     return()=>{active=false;};
   },[id]);
+  if(newYou && !isPremium && id!==workbook[0])return <GuideScreen title={e.title} kicker="THE NEW YOU">
+    <Panel>{!!text&&<><Text style={ui.caption}>YOUR SAVED NOTE</Text><Text selectable style={ui.text}>{text}</Text></>}
+      <Text style={ui.text}>The first topic is free. Premium includes every guided exercise.</Text><PlanLink/></Panel></GuideScreen>;
   const save=async()=>{
     if(!ready||pending.current||!text.trim())return;
     pending.current=true;setBusy(true);setError('');
@@ -100,7 +106,7 @@ function Exercise({id,supportPalette=false}:{id:ExerciseId;supportPalette?:boole
       style={[ui.field,{minHeight:82,textAlignVertical:'top',backgroundColor:supportPalette||newYou?"#FFFFFF":p.paper},supportPalette&&{color:"#193047",borderColor:"#A6BFD7"},newYou&&{color:"#000000"}]} placeholder="Write a short note" placeholderTextColor={newYou?"#000000":p.secondary}/>
     {!!error&&<Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
     <PreviewButton surface={newYou?{...newYouSaveAction,textColor:"#000000"}:undefined} label={busy?'Saving…':saved?'Note saved':'Save private note'} disabled={!ready||busy||!text.trim()||saved} onPress={()=>void save()} testID="fg-save-note"/>
-    <Text accessibilityLiveRegion="polite" style={[ui.small,supportPalette&&{color:"#34485F"},newYou&&{color:"#000000"}]}>{saved?'Saved on this device. Nothing was sent.':'Optional. Stays on this device in this preview.'}</Text>
+    <Text accessibilityLiveRegion="polite" style={[ui.small,supportPalette&&{color:"#34485F"},newYou&&{color:"#000000"}]}>{saved?'Saved on this device. Nothing was sent.':'Optional. Stays on this device.'}</Text>
     {saved&&<PreviewButton quiet surface={newYou?{...newYouWhiteAction,textColor:"#000000"}:undefined} label="Done" onPress={()=>router.canGoBack()?router.back():workbook.includes(id)?go(router,'workbook'):router.replace('/preview-guided-exercises')}/>}
     </View>
 
@@ -108,6 +114,7 @@ function Exercise({id,supportPalette=false}:{id:ExerciseId;supportPalette?:boole
   </GuideScreen>;
 }
 function Collection() {
+  const {isPremium}=useSubscription();
   const router=useRouter();
   const [resume,setResume]=useState<ExerciseId|null>(null);
   useFocusEffect(useCallback(()=>{let active=true;
@@ -116,9 +123,9 @@ function Collection() {
   },[]));
   return <GuideScreen backdrop="new-you" toolTone="newYou" title="The New You" kicker="WHO YOU’RE BECOMING" subtitle="Topics to explore at your pace. Skip or return any time.">
     {resume&&<Text style={ui.small}>Last opened: {exercises[resume].title}</Text>}
-    <View style={{gap:8}}>{workbook.map(id=><GuideRow surface={whiteGuideSurface} key={id} title={exercises[id].title} onPress={()=>go(router,id)}/>)}</View>
-    <GuideRow surface={whiteGuideSurface} title="Think ahead" onPress={()=>go(router,'future-self')}/>
-    <GuideRow surface={whiteGuideSurface} title="Habits, routines and goals" onPress={()=>router.push('/preview-build')}/>
+    <View style={{gap:8}}>{workbook.map(id=><GuideRow surface={whiteGuideSurface} key={id} title={exercises[id].title} detail={!isPremium&&id!==workbook[0]?"Premium":undefined} onPress={()=>go(router,id)}/>)}</View>
+    <GuideRow surface={whiteGuideSurface} title="Think ahead" detail={isPremium?undefined:"Premium"} onPress={()=>go(router,'future-self')}/>
+    <GuideRow surface={whiteGuideSurface} title="Habits, routines and goals" detail={isPremium?"Your personal plan":"Premium"} onPress={()=>router.push('/preview-build')}/>
     <GuideRow surface={whiteGuideSurface} title="Time and Money" onPress={()=>go(router,'estimates')}/>
     <GroupArticles group="identity" surfaces={[whiteGuideSurface]}/>
   </GuideScreen>;

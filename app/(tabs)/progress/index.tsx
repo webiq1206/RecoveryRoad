@@ -1,3 +1,7 @@
+import {PersonalPatterns,PlanLink} from '../../../components/PlanTools';
+import {useSubscription} from '../../../providers/SubscriptionProvider';
+import {weekEntries} from '../../../utils/recoveryAccess';
+import {getLocalDateKey} from '../../../utils/checkInDate';
 import { FieldGuideTabHeader } from '../../../components/FieldGuideTabHeader';
 import { ProgressSavings } from '../../../components/ProgressSavings';
 import { milestonePalettes } from '../../recovery-guide';
@@ -51,7 +55,8 @@ export default function SimpleProgress() {
   const { load, entries, ready } = useQuickCheckInStore();
   const [error, setError] = useState(false);
   useEffect(() => { void load().catch(() => setError(true)); }, [load]);
-  const summary = reflectionSummary(entries);
+  const summary = reflectionSummary(weekEntries(entries,getLocalDateKey()));
+  const {isPremium}=useSubscription();
   const days = recoveryDays(profile.soberDate,clock);
   const targets = MILESTONE_DATA.map(m => ({ milestone:m, days: milestoneTargetDays(m, profile.soberDate)}));
   const next = days === null ? undefined : targets.find(x => x.days > days);
@@ -91,6 +96,7 @@ export default function SimpleProgress() {
       <Text style={[ui.text, styles.copy]}>Explore trends and past entries.</Text>
     </View>
     <ProgressSavings days={days}/>
+    {isPremium ? <PersonalPatterns entries={entries}/> : <PlanLink label="Explore patterns with Premium"/>}
   </ScreenScrollView>;
 }
 const styles = StyleSheet.create({

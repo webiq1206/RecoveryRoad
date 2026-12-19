@@ -18,12 +18,6 @@ export const MOTIVATIONAL_PACKAGES_11_15: MotivationalPackage[] = [
       'Your story will inspire someone else someday.',
       'Find what sets your soul on fire, and pursue it.',
     ],
-    imageUrls: [
-      'https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=600',
-      'https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=600',
-      'https://images.unsplash.com/photo-1455849318743-b2233052fcff?w=600',
-    ],
-    thumbnailUrl: 'https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=400',
   },
   {
     id: 'pkg-12',
@@ -42,12 +36,6 @@ export const MOTIVATIONAL_PACKAGES_11_15: MotivationalPackage[] = [
       'Release the past. It has no power over your present.',
       'Every day is a fresh start to make amends.',
     ],
-    imageUrls: [
-      'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=600',
-      'https://images.unsplash.com/photo-1476611338391-6f395a0ebc7b?w=600',
-      'https://images.unsplash.com/photo-1502082553048-f009c37129b9?w=600',
-    ],
-    thumbnailUrl: 'https://images.unsplash.com/photo-1476611338391-6f395a0ebc7b?w=400',
   },
   {
     id: 'pkg-13',
@@ -66,12 +54,6 @@ export const MOTIVATIONAL_PACKAGES_11_15: MotivationalPackage[] = [
       'Do the thing you fear, and the death of fear is certain.',
       'You are fiercer than any addiction.',
     ],
-    imageUrls: [
-      'https://images.unsplash.com/photo-1551632811-561732d1e306?w=600',
-      'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=600',
-      'https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?w=600',
-    ],
-    thumbnailUrl: 'https://images.unsplash.com/photo-1551632811-561732d1e306?w=400',
   },
   {
     id: 'pkg-14',
@@ -90,12 +72,6 @@ export const MOTIVATIONAL_PACKAGES_11_15: MotivationalPackage[] = [
       'Happiness is a skill you are relearning every day.',
       'The best highs in life are natural ones.',
     ],
-    imageUrls: [
-      'https://images.unsplash.com/photo-1489710437720-ebb67ec84dd2?w=600',
-      'https://images.unsplash.com/photo-1519834785169-98be25ec3f84?w=600',
-      'https://images.unsplash.com/photo-1496275068113-fff8c90750d1?w=600',
-    ],
-    thumbnailUrl: 'https://images.unsplash.com/photo-1489710437720-ebb67ec84dd2?w=400',
   },
   {
     id: 'pkg-15',
@@ -114,11 +90,5 @@ export const MOTIVATIONAL_PACKAGES_11_15: MotivationalPackage[] = [
       'The seeds you plant today will bloom in time.',
       'Have patience. All things are difficult before they become easy.',
     ],
-    imageUrls: [
-      'https://images.unsplash.com/photo-1518495973542-4542c06a5843?w=600',
-      'https://images.unsplash.com/photo-1444930694458-01babf71870c?w=600',
-      'https://images.unsplash.com/photo-1486728297118-82a07bc48a28?w=600',
-    ],
-    thumbnailUrl: 'https://images.unsplash.com/photo-1518495973542-4542c06a5843?w=400',
   },
 ];

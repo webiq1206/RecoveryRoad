@@ -1,5 +1,6 @@
+import { randomUUID } from 'expo-crypto';
 import createContextHook from '@nkzw/create-context-hook';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '../core/persistence/privateStorage';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, useEffect, useCallback, useMemo, useRef, type MutableRefObject } from 'react';
 import { Platform, Alert } from 'react-native';
@@ -76,7 +77,7 @@ function isPurchasesApiKeyConfigured(): boolean {
 }
 
 function generateUserId(): string {
-  return 'rc_' + Date.now().toString(36) + Math.random().toString(36).substring(2, 10);
+  return 'rc_' + randomUUID();
 }
 
 /** Emulators / devices without Play Billing often surface this; not a real app bug. */
@@ -115,6 +116,10 @@ function isBillingUnavailableError(error: unknown): boolean {
  */
 function installPurchasesLogHandler(): void {
   const Purchases = requirePurchases();
+  if (!__DEV__) {
+    Purchases.setLogHandler(() => {});
+    return;
+  }
   Purchases.setLogHandler((logLevel, message) => {
     if (isBillingUnavailableMessage(message)) {
       if (__DEV__) {
@@ -144,16 +149,11 @@ function installPurchasesLogHandler(): void {
 }
 
 async function getOrCreateUserId(): Promise<string> {
-  try {
-    const stored = await AsyncStorage.getItem(RC_USER_ID_KEY);
-    if (stored) return stored;
-    const newId = generateUserId();
-    await AsyncStorage.setItem(RC_USER_ID_KEY, newId);
-    return newId;
-  } catch (e) {
-    console.log('Error getting RC user id:', e);
-    return generateUserId();
-  }
+  const stored = await AsyncStorage.getItem(RC_USER_ID_KEY);
+  if (stored) return stored;
+  const newId = generateUserId();
+  await AsyncStorage.setItem(RC_USER_ID_KEY, newId);
+  return newId;
 }
 
 interface RCPackageProduct {

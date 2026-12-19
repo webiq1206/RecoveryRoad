@@ -1,138 +1,52 @@
 import * as SecureStore from 'expo-secure-store';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '../core/persistence/privateStorage';
 import * as Crypto from 'expo-crypto';
 import { Platform } from 'react-native';
 
 const ENCRYPTION_KEY_STORE = 'ro_encryption_key';
 const SECURE_PREFIX = 'secure_';
 
-let cachedEncryptionKey: string | null = null;
-
-async function getOrCreateEncryptionKey(): Promise<string> {
-  if (cachedEncryptionKey) return cachedEncryptionKey;
-
-  try {
-    if (Platform.OS !== 'web') {
-      const existing = await SecureStore.getItemAsync(ENCRYPTION_KEY_STORE);
-      if (existing) {
-        cachedEncryptionKey = existing;
-        return existing;
-      }
-      const newKey = Crypto.randomUUID();
-      await SecureStore.setItemAsync(ENCRYPTION_KEY_STORE, newKey);
-      cachedEncryptionKey = newKey;
-      return newKey;
-    } else {
-      const existing = localStorage.getItem(ENCRYPTION_KEY_STORE);
-      if (existing) {
-        cachedEncryptionKey = existing;
-        return existing;
-      }
-      const newKey = Crypto.randomUUID();
-      localStorage.setItem(ENCRYPTION_KEY_STORE, newKey);
-      cachedEncryptionKey = newKey;
-      return newKey;
-    }
-  } catch (error) {
-    console.log('[SecureStorage] Error getting encryption key, using fallback:', error);
-    const fallback = 'fallback_' + Date.now().toString(36);
-    cachedEncryptionKey = fallback;
-    return fallback;
-  }
-}
+const FORMAT = 'json-v2:';
 
 async function hashData(data: string): Promise<string> {
-  try {
-    return await Crypto.digestStringAsync(
-      Crypto.CryptoDigestAlgorithm.SHA256,
-      data
-    );
-  } catch (error) {
-    console.log('[SecureStorage] Hash error:', error);
-    let hash = 0;
-    for (let i = 0; i < data.length; i++) {
-      const char = data.charCodeAt(i);
-      hash = ((hash << 5) - hash) + char;
-      hash |= 0;
-    }
-    return Math.abs(hash).toString(16);
-  }
+  return Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, data);
 }
 
-function simpleEncrypt(text: string, key: string): string {
-  try {
-    const encoded = encodeURIComponent(text);
-    let result = '';
-    for (let i = 0; i < encoded.length; i++) {
-      const charCode = encoded.charCodeAt(i) ^ key.charCodeAt(i % key.length);
-      result += String.fromCharCode(charCode);
-    }
-    return btoa(result);
-  } catch (error) {
-    console.log('[SecureStorage] Encrypt error:', error);
-    return btoa(encodeURIComponent(text));
+// Read-only compatibility for pre-19 security preferences. Never generate a
+// replacement key for existing records or silently switch off a stored lock.
+async function readPrevious(value: string) {
+  const key = Platform.OS === 'web'
+    ? localStorage.getItem(ENCRYPTION_KEY_STORE)
+    : await SecureStore.getItemAsync(ENCRYPTION_KEY_STORE);
+  if (!key) throw new Error('Previous settings are unavailable');
+  const decoded = atob(value);
+  let result = '';
+  for (let i = 0; i < decoded.length; i++) {
+    result += String.fromCharCode(decoded.charCodeAt(i) ^ key.charCodeAt(i % key.length));
   }
-}
-
-function simpleDecrypt(encrypted: string, key: string): string {
-  try {
-    const decoded = atob(encrypted);
-    let result = '';
-    for (let i = 0; i < decoded.length; i++) {
-      const charCode = decoded.charCodeAt(i) ^ key.charCodeAt(i % key.length);
-      result += String.fromCharCode(charCode);
-    }
-    return decodeURIComponent(result);
-  } catch (error) {
-    console.log('[SecureStorage] Decrypt error, trying plain:', error);
-    try {
-      return decodeURIComponent(atob(encrypted));
-    } catch {
-      return encrypted;
-    }
-  }
+  return decodeURIComponent(result);
 }
 
 export async function secureSet(key: string, value: string): Promise<void> {
-  try {
-    const encKey = await getOrCreateEncryptionKey();
-    const encrypted = simpleEncrypt(value, encKey);
-    await AsyncStorage.setItem(SECURE_PREFIX + key, encrypted);
-    console.log('[SecureStorage] Stored encrypted data for key:', key);
-  } catch (error) {
-    console.log('[SecureStorage] secureSet error:', error);
-    await AsyncStorage.setItem(key, value);
-  }
+  await AsyncStorage.setItem(SECURE_PREFIX + key, FORMAT + value);
 }
 
 export async function secureGet(key: string): Promise<string | null> {
-  try {
-    const encrypted = await AsyncStorage.getItem(SECURE_PREFIX + key);
-    if (!encrypted) {
-      const plainFallback = await AsyncStorage.getItem(key);
-      if (plainFallback) {
-        console.log('[SecureStorage] Migrating plain data to encrypted for key:', key);
-        await secureSet(key, plainFallback);
-        await AsyncStorage.removeItem(key);
-        return plainFallback;
-      }
-      return null;
-    }
-    const encKey = await getOrCreateEncryptionKey();
-    return simpleDecrypt(encrypted, encKey);
-  } catch (error) {
-    console.log('[SecureStorage] secureGet error:', error);
-    return await AsyncStorage.getItem(key);
-  }
+  const stored = await AsyncStorage.getItem(SECURE_PREFIX + key);
+  if (stored?.startsWith(FORMAT)) return stored.slice(FORMAT.length);
+  const previous = stored === null ? await AsyncStorage.getItem(key) : await readPrevious(stored);
+  if (previous === null) return null;
+  JSON.parse(previous);
+  await secureSet(key, previous);
+  await AsyncStorage.removeItem(key);
+  return previous;
 }
 
 export async function secureDelete(key: string, throwOnError = false): Promise<void> {
   try {
     await AsyncStorage.removeItem(SECURE_PREFIX + key);
     await AsyncStorage.removeItem(key);
-    console.log('[SecureStorage] Deleted data for key:', key);
   } catch (error) {
-    console.log('[SecureStorage] secureDelete error:', error);
     if (throwOnError) throw error;
   }
 }
@@ -144,13 +58,7 @@ export async function secureSetJSON<T>(key: string, value: T): Promise<void> {
 
 export async function secureGetJSON<T>(key: string): Promise<T | null> {
   const json = await secureGet(key);
-  if (!json) return null;
-  try {
-    return JSON.parse(json) as T;
-  } catch (error) {
-    console.log('[SecureStorage] JSON parse error for key:', key, error);
-    return null;
-  }
+  return json === null ? null : JSON.parse(json) as T;
 }
 
 export async function storePIN(pin: string): Promise<void> {
@@ -160,7 +68,6 @@ export async function storePIN(pin: string): Promise<void> {
   } else {
     localStorage.setItem('ro_pin_hash', hashed);
   }
-  console.log('[SecureStorage] PIN stored securely');
 }
 
 export async function verifyPIN(pin: string): Promise<boolean> {
@@ -189,7 +96,6 @@ export async function removePIN(): Promise<void> {
   } else {
     localStorage.removeItem('ro_pin_hash');
   }
-  console.log('[SecureStorage] PIN removed');
 }
 
 export async function generateSessionId(): Promise<string> {

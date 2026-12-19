@@ -1,6 +1,6 @@
 import React,{ useCallback,useEffect,useRef,useState } from 'react';
 import { Alert, Linking, Text, TextInput, View } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '../core/persistence/privateStorage';
 import { Redirect,useFocusEffect,useLocalSearchParams,useRouter } from 'expo-router';
 import { newYouChildPage, newYouSaveAction, newYouWhiteAction, supportTones } from '../constants/fieldGuideToolTones';
 import { GuideRow, GuideScreen, Panel, useFieldDesign, whiteGuideSurface } from '../components/FieldGuideUI';

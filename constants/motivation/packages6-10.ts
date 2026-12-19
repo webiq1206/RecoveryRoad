@@ -18,12 +18,6 @@ export const MOTIVATIONAL_PACKAGES_6_10: MotivationalPackage[] = [
       'Treat yourself like someone you are responsible for helping.',
       'Your imperfections make you human, not unworthy.',
     ],
-    imageUrls: [
-      'https://images.unsplash.com/photo-1518199266791-5375a83190b7?w=600',
-      'https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?w=600',
-      'https://images.unsplash.com/photo-1474552226712-ac0f0961a954?w=600',
-    ],
-    thumbnailUrl: 'https://images.unsplash.com/photo-1518199266791-5375a83190b7?w=400',
   },
   {
     id: 'pkg-7',
@@ -42,12 +36,6 @@ export const MOTIVATIONAL_PACKAGES_6_10: MotivationalPackage[] = [
       'You have been through worse and survived. You will survive this too.',
       'Resilience is your superpower.',
     ],
-    imageUrls: [
-      'https://images.unsplash.com/photo-1508739773434-c26b3d09e071?w=600',
-      'https://images.unsplash.com/photo-1469474968028-56623f02e42e?w=600',
-      'https://images.unsplash.com/photo-1507400492013-162706c8c05e?w=600',
-    ],
-    thumbnailUrl: 'https://images.unsplash.com/photo-1508739773434-c26b3d09e071?w=400',
   },
   {
     id: 'pkg-8',
@@ -66,12 +54,6 @@ export const MOTIVATIONAL_PACKAGES_6_10: MotivationalPackage[] = [
       'You are becoming someone your future self will thank.',
       'The best project you will ever work on is you.',
     ],
-    imageUrls: [
-      'https://images.unsplash.com/photo-1492681290082-e932832941e6?w=600',
-      'https://images.unsplash.com/photo-1517960413843-0aee8e2b3285?w=600',
-      'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=600',
-    ],
-    thumbnailUrl: 'https://images.unsplash.com/photo-1492681290082-e932832941e6?w=400',
   },
   {
     id: 'pkg-9',
@@ -90,12 +72,6 @@ export const MOTIVATIONAL_PACKAGES_6_10: MotivationalPackage[] = [
       'Stillness is where creativity and solutions are found.',
       'When you own your breath, nobody can steal your peace.',
     ],
-    imageUrls: [
-      'https://images.unsplash.com/photo-1508672019048-805c876b67e2?w=600',
-      'https://images.unsplash.com/photo-1518241353330-0f7941c2d9b5?w=600',
-      'https://images.unsplash.com/photo-1447752875215-b2761acb3c5d?w=600',
-    ],
-    thumbnailUrl: 'https://images.unsplash.com/photo-1508672019048-805c876b67e2?w=400',
   },
   {
     id: 'pkg-10',
@@ -114,11 +90,5 @@ export const MOTIVATIONAL_PACKAGES_6_10: MotivationalPackage[] = [
       'Trust is rebuilt one honest day at a time.',
       'Connection is the opposite of addiction.',
     ],
-    imageUrls: [
-      'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=600',
-      'https://images.unsplash.com/photo-1521737711867-e3b97375f902?w=600',
-      'https://images.unsplash.com/photo-1543807535-eceef0bc6599?w=600',
-    ],
-    thumbnailUrl: 'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=400',
   },
 ];

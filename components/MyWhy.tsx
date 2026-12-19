@@ -1,6 +1,6 @@
 import React,{useEffect,useState} from 'react';
 import {Image,Text} from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '../core/persistence/privateStorage';
 import {useRouter} from 'expo-router';
 import {GuideRow,Panel,whiteGuideSurface} from './FieldGuideUI';
 import {PreviewButton, previewStyles as ui} from './PreviewRecoveryUI';

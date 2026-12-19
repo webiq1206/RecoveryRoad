@@ -1,5 +1,5 @@
 import createContextHook from '@nkzw/create-context-hook';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '../core/persistence/privateStorage';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Platform, AppState } from 'react-native';
@@ -147,6 +147,7 @@ async function setupNotificationChannel(): Promise<void> {
       name: NOTIFICATION_CHANNEL_CONFIG.name,
       description: NOTIFICATION_CHANNEL_CONFIG.description,
       importance: Notifications.AndroidImportance.DEFAULT,
+      lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE,
       sound: undefined,
     });
   }
@@ -159,7 +160,6 @@ async function readNotificationPermissionGranted(): Promise<boolean> {
     const { status } = await Notifications.getPermissionsAsync();
     return status === 'granted';
   } catch (e) {
-    console.log('[Notifications] Permission read error:', e);
     return false;
   }
 }
@@ -175,26 +175,22 @@ async function requestPermissions(): Promise<boolean> {
     const { status } = await Notifications.requestPermissionsAsync();
     return status === 'granted';
   } catch (e) {
-    console.log('[Notifications] Permission request error:', e);
     return false;
   }
 }
 
 async function scheduleLocalNotification(
-  title: string,
-  body: string,
   triggerSeconds: number = 1,
 ): Promise<string | null> {
   if (Platform.OS === 'web') {
-    console.log('[Notifications] Web: would send:', title, '-', body);
     return `web_${Date.now()}`;
   }
 
   try {
     const id = await Notifications.scheduleNotificationAsync({
       content: {
-        title,
-        body,
+        title: 'Reminder',
+        body: 'Open the app when you’re ready.',
         sound: false,
         categoryIdentifier: NOTIFICATION_CHANNEL_CONFIG.id,
         ...(Platform.OS === 'android'
@@ -205,10 +201,8 @@ async function scheduleLocalNotification(
         ? null
         : { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: triggerSeconds },
     });
-    console.log('[Notifications] Scheduled:', id, title);
     return id;
   } catch (e) {
-    console.log('[Notifications] Schedule error:', e);
     return null;
   }
 }
@@ -241,7 +235,6 @@ export const [NotificationProvider, useNotifications] = createContextHook(() => 
         }
         return DEFAULT_STATE;
       } catch (e) {
-        console.log('[Notifications] Error loading state:', e);
         return DEFAULT_STATE;
       }
     },
@@ -295,7 +288,6 @@ export const [NotificationProvider, useNotifications] = createContextHook(() => 
     if (Platform.OS === 'web' || isExpoGo) return;
 
     const responseSubscription = Notifications.addNotificationResponseReceivedListener(response => {
-      console.log('[Notifications] User tapped notification:', response.notification.request.identifier);
       handleNotificationInteraction(response.notification.request.identifier, true);
     });
 
@@ -367,7 +359,6 @@ export const [NotificationProvider, useNotifications] = createContextHook(() => 
           freq.frequencyMultiplier * ADAPTIVE_FREQUENCY_RULES.frequencyReductionFactor,
           0.3
         );
-        console.log('[Notifications] Reducing frequency due to dismisses, multiplier:', freq.frequencyMultiplier);
       }
     }
 
@@ -385,12 +376,10 @@ export const [NotificationProvider, useNotifications] = createContextHook(() => 
     if (!intensityConfig) return false;
 
     if (priority !== 'critical' && isInQuietHours(quietHoursStart, quietHoursEnd)) {
-      console.log('[Notifications] Blocked: quiet hours');
       return false;
     }
 
     if (state.frequency.pausedUntil && new Date(state.frequency.pausedUntil) > new Date()) {
-      console.log('[Notifications] Blocked: paused');
       return false;
     }
 
@@ -403,19 +392,16 @@ export const [NotificationProvider, useNotifications] = createContextHook(() => 
     );
 
     if (todayCount >= effectiveMax && priority !== 'critical') {
-      console.log('[Notifications] Blocked: daily limit reached', todayCount, '/', effectiveMax);
       return false;
     }
 
     const minInterval = intensityConfig.minIntervalMinutes / state.frequency.frequencyMultiplier;
     if (minutesSince(state.frequency.lastSentAt) < minInterval && priority !== 'critical') {
-      console.log('[Notifications] Blocked: too soon since last');
       return false;
     }
 
     if (state.frequency.consecutiveWithoutInteraction >= ADAPTIVE_FREQUENCY_RULES.maxConsecutiveWithoutInteraction) {
       if (priority !== 'critical' && priority !== 'high') {
-        console.log('[Notifications] Blocked: no interaction detected');
         return false;
       }
     }
@@ -430,7 +416,6 @@ export const [NotificationProvider, useNotifications] = createContextHook(() => 
   ): Promise<BehavioralNotificationRecord | null> => {
     const template = BEHAVIORAL_TEMPLATES.find(t => t.trigger === trigger);
     if (!template) {
-      console.log('[Notifications] Unknown trigger:', trigger);
       return null;
     }
 
@@ -442,7 +427,7 @@ export const [NotificationProvider, useNotifications] = createContextHook(() => 
     if (sendingRef.current) return null;
     sendingRef.current = true;
     try {
-      const notifId = await scheduleLocalNotification(template.title, message);
+      const notifId = await scheduleLocalNotification();
       if (!notifId) return null;
       const current = stateRef.current;
       const now = new Date().toISOString();
@@ -632,7 +617,6 @@ export const [NotificationProvider, useNotifications] = createContextHook(() => 
   }, [state, save, sendBehavioralNotification, canSendNotification]);
 
   const setIntensity = useCallback((intensity: NotificationIntensityLevel) => {
-    console.log('[Notifications] Intensity changed to:', intensity);
     const updated = { ...state, intensity };
     save(updated);
   }, [state, save]);
@@ -645,7 +629,6 @@ export const [NotificationProvider, useNotifications] = createContextHook(() => 
       frequency: { ...state.frequency, pausedUntil: pauseUntil.toISOString() },
     };
     save(updated);
-    console.log('[Notifications] Paused for', hours, 'hours');
   }, [state, save]);
 
   const resumeNotifications = useCallback(() => {
@@ -654,7 +637,6 @@ export const [NotificationProvider, useNotifications] = createContextHook(() => 
       frequency: { ...state.frequency, pausedUntil: '' },
     };
     save(updated);
-    console.log('[Notifications] Resumed');
   }, [state, save]);
 
   const clearHistory = useCallback(() => {

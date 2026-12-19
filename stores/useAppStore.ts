@@ -1,5 +1,5 @@
 import { recoveryDays } from '../utils/previewRecovery';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '../core/persistence/privateStorage';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 

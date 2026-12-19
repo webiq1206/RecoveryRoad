@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, Animated, Pressable } from 'react-native';
-import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenScrollView } from '../components/ScreenScrollView';
 import { Stack, useLocalSearchParams } from 'expo-router';
@@ -95,13 +94,6 @@ export default function MotivationPackageScreen() {
         </View>
       </View>
 
-      <Text style={styles.galleryLabel}>INSPIRATION</Text>
-      {pkg.imageUrls.map((url, index) => (
-        <View key={`${url}-${index}`} style={styles.imageCard}>
-          <Image source={url} style={styles.image} contentFit="cover" cachePolicy="disk" allowDownscaling />
-        </View>
-      ))}
-
       <View style={styles.allStatementsSection}>
         <Text style={styles.allStatementsTitle}>All Affirmations</Text>
         {pkg.statements.map((statement, index) => (
@@ -192,23 +184,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: Colors.textMuted,
     fontWeight: '600' as const,
-  },
-  galleryLabel: {
-    fontSize: 11,
-    fontWeight: '700' as const,
-    color: Colors.textMuted,
-    letterSpacing: 2,
-    marginBottom: 12,
-  },
-  imageCard: {
-    borderRadius: 16,
-    overflow: 'hidden',
-    marginBottom: 12,
-  },
-  image: {
-    width: '100%',
-    height: 200,
-    borderRadius: 16,
   },
   allStatementsSection: {
     marginTop: 12,

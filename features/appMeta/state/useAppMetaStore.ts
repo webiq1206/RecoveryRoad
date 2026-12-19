@@ -1,5 +1,5 @@
 import { clearMyWhy } from '../../../stores/useMyWhyStore';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '../../../core/persistence/privateStorage';
 import * as Notifications from 'expo-notifications';
 import { useEffect, useMemo } from 'react';
 import { create } from 'zustand';
@@ -56,14 +56,11 @@ const baseUseAppMetaStore = create<AppMetaState>()(
   subscribeWithSelector(() => ({
     resetAllData: async () => {
       const keys = getAllAccountDeletionAsyncStorageKeys();
-      await AsyncStorage.multiRemove(keys);
+      const guideKeys = (await AsyncStorage.getAllKeys()).filter(key => key.startsWith('rr_field_guide_v1:'));
+      await AsyncStorage.multiRemove([...keys, ...guideKeys]);
       await clearMyWhy();
-      await Promise.all(SECURE_ACCOUNT_DATA_KEYS.map((k) => secureDelete(k)));
-      try {
-        await removePIN();
-      } catch (e) {
-        console.log('[resetAllData] removePIN:', e);
-      }
+      await Promise.all(SECURE_ACCOUNT_DATA_KEYS.map((k) => secureDelete(k, true)));
+      await removePIN();
       try {
         await Notifications.cancelAllScheduledNotificationsAsync();
       } catch (e) {

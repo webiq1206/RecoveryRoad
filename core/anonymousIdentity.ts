@@ -1,4 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from './persistence/privateStorage';
 
 export const ANONYMOUS_CHAT_IDENTITY_STORAGE_KEY = 'recovery_anonymous_chat_identity_v1';
 

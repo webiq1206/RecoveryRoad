@@ -1,6 +1,7 @@
 module.exports = function (api) {
-  api.cache(true);
+  const isDev = api.caller(caller => caller?.isDev === true);
   return {
     presets: [["babel-preset-expo", { unstable_transformImportMeta: true }]],
+    plugins: isDev ? [] : [require("./scripts/private-release-logs.cjs")],
   };
 };

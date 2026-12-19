@@ -18,12 +18,6 @@ export const MOTIVATIONAL_PACKAGES_16_20: MotivationalPackage[] = [
       'You are living proof that freedom is possible.',
       'The cage door is open. Keep flying.',
     ],
-    imageUrls: [
-      'https://images.unsplash.com/photo-1470115636492-6d2b56f9b87d?w=600',
-      'https://images.unsplash.com/photo-1504198266287-1659872e6590?w=600',
-      'https://images.unsplash.com/photo-1495616811223-4d98c6e9c869?w=600',
-    ],
-    thumbnailUrl: 'https://images.unsplash.com/photo-1470115636492-6d2b56f9b87d?w=400',
   },
   {
     id: 'pkg-17',
@@ -42,12 +36,6 @@ export const MOTIVATIONAL_PACKAGES_16_20: MotivationalPackage[] = [
       'Knowledge is learning from your own mistakes. Wisdom is learning from them and helping others.',
       'You carry wisdom that textbooks cannot teach.',
     ],
-    imageUrls: [
-      'https://images.unsplash.com/photo-1457369804613-52c61a468e7d?w=600',
-      'https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=600',
-      'https://images.unsplash.com/photo-1512820790803-83ca734da794?w=600',
-    ],
-    thumbnailUrl: 'https://images.unsplash.com/photo-1457369804613-52c61a468e7d?w=400',
   },
   {
     id: 'pkg-18',
@@ -66,12 +54,6 @@ export const MOTIVATIONAL_PACKAGES_16_20: MotivationalPackage[] = [
       'Treat yourself with the dignity you deserve.',
       'Your worth is not measured by your past but by your present choices.',
     ],
-    imageUrls: [
-      'https://images.unsplash.com/photo-1496449903678-68ddcb189a24?w=600',
-      'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=600',
-      'https://images.unsplash.com/photo-1468276311594-df7cb65d8df6?w=600',
-    ],
-    thumbnailUrl: 'https://images.unsplash.com/photo-1496449903678-68ddcb189a24?w=400',
   },
   {
     id: 'pkg-19',
@@ -90,12 +72,6 @@ export const MOTIVATIONAL_PACKAGES_16_20: MotivationalPackage[] = [
       'The only limit to your growth is the limit you place on yourself.',
       'Progress, not perfection, is the goal.',
     ],
-    imageUrls: [
-      'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=600',
-      'https://images.unsplash.com/photo-1465146344425-f00d5f5c8f07?w=600',
-      'https://images.unsplash.com/photo-1523712999610-f77fbcfc3843?w=600',
-    ],
-    thumbnailUrl: 'https://images.unsplash.com/photo-1465146344425-f00d5f5c8f07?w=400',
   },
   {
     id: 'pkg-20',
@@ -114,11 +90,5 @@ export const MOTIVATIONAL_PACKAGES_16_20: MotivationalPackage[] = [
       'A year from now you will be glad you started today.',
       'The greatest legacy is a life lived in integrity.',
     ],
-    imageUrls: [
-      'https://images.unsplash.com/photo-1505765050516-f72dcac9c60e?w=600',
-      'https://images.unsplash.com/photo-1494500764479-0c8f2919a3d8?w=600',
-      'https://images.unsplash.com/photo-1502082553048-f009c37129b9?w=600',
-    ],
-    thumbnailUrl: 'https://images.unsplash.com/photo-1505765050516-f72dcac9c60e?w=400',
   },
 ];

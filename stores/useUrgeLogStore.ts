@@ -1,4 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '../core/persistence/privateStorage';
 import { create } from 'zustand';
 import { registerAccountDeletionResetHandler } from '../core/accountDeletionReset';
 

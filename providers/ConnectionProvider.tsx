@@ -1,5 +1,5 @@
 import createContextHook from '@nkzw/create-context-hook';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '../core/persistence/privateStorage';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Alert } from 'react-native';
@@ -125,7 +125,6 @@ async function loadItem<T>(key: string, fallback: T): Promise<T> {
     const stored = await AsyncStorage.getItem(key);
     return stored ? (JSON.parse(stored) as T) : fallback;
   } catch (e) {
-    console.log(`Error loading ${key}:`, e);
     return fallback;
   }
 }
@@ -583,7 +582,6 @@ export const [ConnectionProvider, useConnection] = createContextHook(() => {
         userAddictions = Array.isArray(parsed.addictions) ? parsed.addictions : [];
       }
     } catch (e) {
-      console.log('Error loading user addictions for sponsor match:', e);
     }
 
     const SPONSOR_POOL: { name: string; recoveryTypes: string[] }[] = [
@@ -606,7 +604,6 @@ export const [ConnectionProvider, useConnection] = createContextHook(() => {
     );
 
     if (matchingSponsors.length === 0) {
-      console.log('No matching sponsors found for user addictions:', userAddictions);
       Alert.alert(
         'No Match Found',
         'We could not find a sponsor whose recovery experience matches yours. Please update your recovery types in your profile or try again later.',

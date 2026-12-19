@@ -1,3 +1,13 @@
+import { File, Paths } from 'expo-file-system';
+
+// Only clean temporary copies in our sandbox. Leave the original photo untouched.
+function discardTemp(uri?: string) {
+  if (Platform.OS === 'web' || !uri) return;
+  try {
+    const file = new File(uri);
+    if (file.uri.startsWith(Paths.cache.uri.replace(/\/$/, '') + '/') && file.exists) file.delete();
+  } catch { /* OS-managed cache may already have been evicted. */ }
+}
 import React,{useState} from 'react';
 import {Image,Platform,Text,TextInput,View} from 'react-native';
 import {useLocalSearchParams,useRouter} from 'expo-router';
@@ -49,13 +59,20 @@ function MyWhyView({view='home',id,from}:{view?:string;id?:string;from?:string})
     const result=camera?await ImagePicker.launchCameraAsync(settings):await ImagePicker.launchImageLibraryAsync(settings);
     if(result.canceled)return;
     const asset=result.assets[0];if(!asset)throw new Error('No photo was selected.');
-    if(asset.fileSize&&asset.fileSize>30*1024*1024)throw new Error('Choose a photo smaller than 30 MB.');
-    const ctx=ImageManipulator.manipulate(asset.uri);
-    if(Math.max(asset.width,asset.height)>900)ctx.resize(asset.width>=asset.height?{width:900}:{height:900});
-    const rendered=await ctx.renderAsync();
-    const image=await rendered.saveAsync({format:SaveFormat.JPEG,compress:0.64,base64:true});
-    if(!image.base64||image.base64.length>380000)throw new Error('Could not save that photo. Try a smaller one.');
-    setPhoto('data:image/jpeg;base64,'+image.base64);
+    let temporary: string | undefined;
+    try {
+      if(asset.fileSize&&asset.fileSize>30*1024*1024)throw new Error('Choose a photo smaller than 30 MB.');
+      const ctx=ImageManipulator.manipulate(asset.uri);
+      if(Math.max(asset.width,asset.height)>900)ctx.resize(asset.width>=asset.height?{width:900}:{height:900});
+      const rendered=await ctx.renderAsync();
+      const image=await rendered.saveAsync({format:SaveFormat.JPEG,compress:0.64,base64:true});
+      temporary=image.uri;
+      if(!image.base64||image.base64.length>380000)throw new Error('Could not save that photo. Try a smaller one.');
+      setPhoto('data:image/jpeg;base64,'+image.base64);
+    } finally {
+      discardTemp(temporary);
+      discardTemp(asset.uri);
+    }
   }
   function saveText(){
     const value=text.trim();if(!value)return;

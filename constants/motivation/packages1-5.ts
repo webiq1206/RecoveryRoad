@@ -18,12 +18,6 @@ export const MOTIVATIONAL_PACKAGES_1_5: MotivationalPackage[] = [
       'Courage is not the absence of fear, it is acting in spite of it.',
       'Your past does not define your future.',
     ],
-    imageUrls: [
-      'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=600',
-      'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=600',
-      'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=600',
-    ],
-    thumbnailUrl: 'https://images.unsplash.com/photo-1501555088652-021faa106b9b?w=400',
   },
   {
     id: 'pkg-2',
@@ -42,12 +36,6 @@ export const MOTIVATIONAL_PACKAGES_1_5: MotivationalPackage[] = [
       'You are building a fortress of willpower, brick by brick.',
       'Believe in yourself. You have already proven you can do hard things.',
     ],
-    imageUrls: [
-      'https://images.unsplash.com/photo-1519681393784-d120267933ba?w=600',
-      'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=600',
-      'https://images.unsplash.com/photo-1454496522488-7a8e488e8606?w=600',
-    ],
-    thumbnailUrl: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?w=400',
   },
   {
     id: 'pkg-3',
@@ -66,12 +54,6 @@ export const MOTIVATIONAL_PACKAGES_1_5: MotivationalPackage[] = [
       'You are rewiring your brain for happiness.',
       'The mind, once stretched by a new experience, never returns to its old dimensions.',
     ],
-    imageUrls: [
-      'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=600',
-      'https://images.unsplash.com/photo-1499209974431-9dddcece7f88?w=600',
-      'https://images.unsplash.com/photo-1518241353330-0f7941c2d9b5?w=600',
-    ],
-    thumbnailUrl: 'https://images.unsplash.com/photo-1499209974431-9dddcece7f88?w=400',
   },
   {
     id: 'pkg-4',
@@ -90,12 +72,6 @@ export const MOTIVATIONAL_PACKAGES_1_5: MotivationalPackage[] = [
       'You are becoming the healthiest version of yourself.',
       'Honor your body - it is the only place you have to live.',
     ],
-    imageUrls: [
-      'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=600',
-      'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?w=600',
-      'https://images.unsplash.com/photo-1506126613408-eca07ce68773?w=600',
-    ],
-    thumbnailUrl: 'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?w=400',
   },
   {
     id: 'pkg-5',
@@ -114,11 +90,5 @@ export const MOTIVATIONAL_PACKAGES_1_5: MotivationalPackage[] = [
       'I find joy in the simple pleasures addiction once stole from me.',
       'Each new day is another chance to be thankful.',
     ],
-    imageUrls: [
-      'https://images.unsplash.com/photo-1490750967868-88aa4f44baee?w=600',
-      'https://images.unsplash.com/photo-1501854140801-50d01698950b?w=600',
-      'https://images.unsplash.com/photo-1433086966358-54859d0ed716?w=600',
-    ],
-    thumbnailUrl: 'https://images.unsplash.com/photo-1433086966358-54859d0ed716?w=400',
   },
 ];

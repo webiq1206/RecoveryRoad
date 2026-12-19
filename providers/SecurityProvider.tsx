@@ -1,5 +1,5 @@
 import createContextHook from '@nkzw/create-context-hook';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '../core/persistence/privateStorage';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from 'react';
 import { Platform, AppState } from 'react-native';
@@ -39,7 +39,7 @@ const DEFAULT_SECURITY_SETTINGS: SecuritySettings = {
   biometricEnabled: false,
   autoLockTimeout: 300000,
   securityLevel: 'standard',
-  dataEncryptionEnabled: true,
+  dataEncryptionEnabled: Platform.OS !== 'web',
   auditLoggingEnabled: true,
   screenCaptureBlocked: false,
   lastAuthAt: '',
@@ -52,7 +52,7 @@ function mergeStoredSecuritySettings(raw: SecuritySettings | null): SecuritySett
   if (!raw) return DEFAULT_SECURITY_SETTINGS;
   const legacy = raw as SecuritySettings & { anonymizedAnalyticsEnabled?: unknown };
   const { anonymizedAnalyticsEnabled: _omit, ...rest } = legacy;
-  return { ...DEFAULT_SECURITY_SETTINGS, ...rest };
+  return { ...DEFAULT_SECURITY_SETTINGS, ...rest, dataEncryptionEnabled: DEFAULT_SECURITY_SETTINGS.dataEncryptionEnabled };
 }
 
 async function checkBiometricAvailability(): Promise<boolean> {
@@ -66,7 +66,6 @@ async function checkBiometricAvailability(): Promise<boolean> {
     const isEnrolled = await LocalAuth.isEnrolledAsync();
     return hasHardware && isEnrolled;
   } catch (error) {
-    console.log('[Security] Biometric check failed:', error);
     return false;
   }
 }
@@ -85,7 +84,6 @@ async function authenticateWithBiometric(): Promise<boolean> {
     });
     return result.success;
   } catch (error) {
-    console.log('[Security] Biometric auth failed:', error);
     return false;
   }
 }
@@ -151,7 +149,6 @@ export const [SecurityProvider, useSecurity] = createContextHook(() => {
     checkBiometricAvailability().then(setBiometricAvailable);
     generateSessionId().then(setSessionId);
     setIsInitialized(true);
-    console.log('[Security] Provider initialized');
   }, []);
 
   useEffect(() => {
@@ -171,7 +168,6 @@ export const [SecurityProvider, useSecurity] = createContextHook(() => {
         const now = Date.now();
         const timeout = settings.autoLockTimeout;
         AsyncStorage.setItem('ro_background_time', now.toString());
-        console.log('[Security] App backgrounded, lock timer started');
       }
       if (nextAppState === 'active' && settings.isAuthEnabled && isAuthenticated) {
         AsyncStorage.getItem('ro_background_time').then((bgTime) => {
@@ -180,7 +176,6 @@ export const [SecurityProvider, useSecurity] = createContextHook(() => {
             if (elapsed > settings.autoLockTimeout) {
               setIsAuthenticated(false);
               setIsLocked(true);
-              console.log('[Security] Auto-locked after timeout');
             }
           }
         });
@@ -208,7 +203,6 @@ export const [SecurityProvider, useSecurity] = createContextHook(() => {
       const updated = [...prev, entry].slice(-MAX_AUDIT_LOG_SIZE);
       return updated;
     });
-    console.log('[Audit]', action, success ? 'SUCCESS' : 'FAILURE', details);
     return entry;
   }, [settings.auditLoggingEnabled, sessionId]);
 
@@ -217,7 +211,6 @@ export const [SecurityProvider, useSecurity] = createContextHook(() => {
       const lockoutEnd = new Date(settings.lockoutUntil).getTime();
       if (Date.now() < lockoutEnd) {
         const remainingSec = Math.ceil((lockoutEnd - Date.now()) / 1000);
-        console.log('[Security] Account locked out for', remainingSec, 'more seconds');
         return false;
       }
     }
@@ -293,7 +286,6 @@ export const [SecurityProvider, useSecurity] = createContextHook(() => {
     setIsLocked(false);
     addAuditEntry('pin_change', 'PIN created', true);
     persistAll(newSettings, auditLog);
-    console.log('[Security] PIN setup complete');
   }, [settings, addAuditEntry, persistAll, auditLog]);
 
   const changePIN = useCallback(async (currentPin: string, newPin: string): Promise<boolean> => {
@@ -352,13 +344,6 @@ export const [SecurityProvider, useSecurity] = createContextHook(() => {
     persistAll(newSettings, auditLog);
   }, [settings, addAuditEntry, persistAll, auditLog]);
 
-  const toggleEncryption = useCallback((enabled: boolean) => {
-    const newSettings = { ...settings, dataEncryptionEnabled: enabled };
-    setSettings(newSettings);
-    addAuditEntry('encryption_toggle', `Encryption ${enabled ? 'enabled' : 'disabled'}`, true);
-    persistAll(newSettings, auditLog);
-  }, [settings, addAuditEntry, persistAll, auditLog]);
-
   const toggleAuditLogging = useCallback((enabled: boolean) => {
     const newSettings = { ...settings, auditLoggingEnabled: enabled };
     setSettings(newSettings);
@@ -370,7 +355,6 @@ export const [SecurityProvider, useSecurity] = createContextHook(() => {
       setIsAuthenticated(false);
       setIsLocked(true);
       addAuditEntry('session_end', 'App locked manually', true);
-      console.log('[Security] App locked manually');
     }
   }, [settings.isAuthEnabled, addAuditEntry]);
 
@@ -417,7 +401,12 @@ export const [SecurityProvider, useSecurity] = createContextHook(() => {
     isInitialized,
     isLoading: settingsQuery.isLoading,
     /** True after security settings have been read from storage at least once (avoids rendering the app unlocked before we know PIN is enabled). */
-    isSecuritySettingsReady: settingsQuery.isFetched,
+    isSecuritySettingsReady: settingsQuery.isSuccess,
+    storageError: settingsQuery.isError || saveMutation.isError,
+    retryStorage: () => {
+      if (saveMutation.isError && saveMutation.variables) saveMutation.mutate(saveMutation.variables);
+      if (settingsQuery.isError) void settingsQuery.refetch();
+    },
     remainingLockoutSeconds,
     securitySummary: getSecuritySummary,
     authenticateWithPIN,
@@ -427,16 +416,15 @@ export const [SecurityProvider, useSecurity] = createContextHook(() => {
     disableAuth,
     toggleBiometric,
     updateSecurityLevel,
-    toggleEncryption,
     toggleAuditLogging,
     lockApp,
     addAuditEntry,
     clearAuditLog,
   }), [
     settings, isAuthenticated, isLocked, sessionId, auditLog,
-    biometricAvailable, isInitialized, settingsQuery.isLoading, settingsQuery.isFetched, remainingLockoutSeconds,
+    biometricAvailable, isInitialized, settingsQuery.isLoading, settingsQuery.isSuccess, settingsQuery.isError, settingsQuery.refetch, saveMutation, remainingLockoutSeconds,
     getSecuritySummary, authenticateWithPIN, authenticateBiometric, setupPIN,
-    changePIN, disableAuth, toggleBiometric, updateSecurityLevel, toggleEncryption,
+    changePIN, disableAuth, toggleBiometric, updateSecurityLevel,
     toggleAuditLogging, lockApp, addAuditEntry,
     clearAuditLog,
   ]);

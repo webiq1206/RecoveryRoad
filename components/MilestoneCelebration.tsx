@@ -1,7 +1,7 @@
 import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {AccessibilityInfo,Animated,Easing,Modal,Platform,ScrollView,StyleSheet,Text,View} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '../core/persistence/privateStorage';
 import Svg,{Circle,Path,Text as SvgText} from 'react-native-svg';
 import {designOptions,useFieldDesign} from './FieldGuideUI';
 import {PreviewButton} from './PreviewRecoveryUI';

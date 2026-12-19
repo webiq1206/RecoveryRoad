@@ -1,5 +1,5 @@
 import createContextHook from '@nkzw/create-context-hook';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '../core/persistence/privateStorage';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useUser } from '../core/domains/useUser';
@@ -325,7 +325,6 @@ function adaptWeights(
   predictions: RiskPrediction[],
 ): AdaptiveWeights {
   if (predictions.length < 5) {
-    console.log('[RiskPrediction] Not enough history to adapt weights, need 5+ predictions');
     return currentWeights;
   }
 
@@ -383,10 +382,6 @@ function adaptWeights(
     newEmotional = Math.round((newEmotional + correction) * 100) / 100;
   }
 
-  console.log('[RiskPrediction] Adapted weights:', {
-    emotional: newEmotional, behavioral: newBehavioral,
-    trigger: newTrigger, stability: newStability, isolation: newIsolation,
-  });
 
   return {
     emotional: newEmotional,
@@ -577,7 +572,6 @@ function generateAutoInterventions(
       wasAutoTriggered: true,
       riskScoreAtTime: prediction.overallRisk,
     });
-    console.log('[RiskPrediction] Auto-intervention triggered: elevated risk → extra check-in prompt');
   }
 
   if (prediction.riskCategory === 'high' && todayInterventions.filter(r => r.riskCategory === 'high').length === 0) {
@@ -589,7 +583,6 @@ function generateAutoInterventions(
       wasAutoTriggered: true,
       riskScoreAtTime: prediction.overallRisk,
     });
-    console.log('[RiskPrediction] Auto-intervention triggered: high risk → crisis tools activated');
   }
 
   if (prediction.isolationRisk >= 70 && todayInterventions.filter(r => r.interventionType === 'isolation_outreach').length === 0) {
@@ -601,7 +594,6 @@ function generateAutoInterventions(
       wasAutoTriggered: true,
       riskScoreAtTime: prediction.overallRisk,
     });
-    console.log('[RiskPrediction] Auto-intervention triggered: isolation risk → outreach prompt');
   }
 
   return newRecords;
@@ -634,7 +626,6 @@ export const [RiskPredictionProvider, useRiskPrediction] = createContextHook(() 
         }
         return DEFAULT_DATA;
       } catch (e) {
-        console.log('Error loading risk prediction data:', e);
         return DEFAULT_DATA;
       }
     },
@@ -660,8 +651,6 @@ export const [RiskPredictionProvider, useRiskPrediction] = createContextHook(() 
 
   const runPrediction = useCallback(() => {
     if (__DEV__) {
-      console.log('[RiskPrediction] Running prediction engine...');
-      console.log('[RiskPrediction] Check-ins available:', checkIns.length);
     }
 
     const currentData = dataRef.current;
@@ -727,9 +716,6 @@ export const [RiskPredictionProvider, useRiskPrediction] = createContextHook(() 
     };
 
     if (__DEV__) {
-      console.log('[RiskPrediction] Overall risk:', overallRisk, 'Category:', riskCategory, 'Trend:', trend, 'Intensity:', currentIntensity.level);
-      console.log('[RiskPrediction] Isolation risk:', isolationRisk);
-      console.log('[RiskPrediction] Weights:', { e: weights.emotional, b: weights.behavioral, t: weights.trigger, s: weights.stability, i: weights.isolation });
     }
 
     saveMutation.mutate(updated);
@@ -783,7 +769,6 @@ export const [RiskPredictionProvider, useRiskPrediction] = createContextHook(() 
 
     lastAutoAnalysisAtRef.current = Date.now();
     if (__DEV__) {
-      console.log('[RiskPrediction] Auto-triggering prediction analysis');
     }
     runPredictionRef.current?.();
   }, [checkIns, checkIns.length, data.lastAnalyzedAt]); // checkIns: re-run when slice updates; length + lastAnalyzedAt avoid runPrediction dep churn

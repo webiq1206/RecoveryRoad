@@ -1,7 +1,7 @@
 import React, { useState, useCallback } from 'react';
 import { View, Text, StyleSheet, Pressable, Alert, Modal } from 'react-native';
 import { ScreenScrollView } from '../components/ScreenScrollView';
-import { Shield, Lock, Fingerprint, Eye, EyeOff, FileText, ChevronRight, Trash2, ShieldCheck, ShieldAlert, ShieldOff, Clock, Activity, X } from 'lucide-react-native';
+import { Shield, Lock, Fingerprint, FileText, ChevronRight, Trash2, ShieldCheck, ShieldAlert, ShieldOff, Clock, Activity, X } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import Colors from '../constants/colors';
 import { WELLNESS_APP_DISCLAIMER } from '../constants/wellnessDisclaimer';
@@ -19,7 +19,6 @@ export default function SecuritySettingsScreen() {
     disableAuth,
     toggleBiometric,
     updateSecurityLevel,
-    toggleEncryption,
     toggleAuditLogging,
     lockApp,
     clearAuditLog,
@@ -165,7 +164,7 @@ export default function SecuritySettingsScreen() {
         <View style={styles.statusRow}>
           <View style={styles.statusItem}>
             <View style={[styles.statusDot, { backgroundColor: settings.dataEncryptionEnabled ? Colors.success : Colors.textMuted }]} />
-            <Text style={styles.statusLabel}>Encrypted</Text>
+            <Text style={styles.statusLabel}>{settings.dataEncryptionEnabled ? 'Encrypted' : 'Web preview'}</Text>
           </View>
           <View style={styles.statusItem}>
             <View style={[styles.statusDot, { backgroundColor: settings.isAuthEnabled ? Colors.success : Colors.textMuted }]} />
@@ -280,26 +279,19 @@ export default function SecuritySettingsScreen() {
 
       <Text style={[styles.sectionLabel, { marginTop: 28 }]}>DATA PROTECTION</Text>
 
-      <Pressable
-        style={styles.settingRow}
-        onPress={() => {
-          Haptics.selectionAsync();
-          toggleEncryption(!settings.dataEncryptionEnabled);
-        }}
-      >
+      <View style={styles.settingRow}>
         <View style={styles.rowLeft}>
-          <View style={[styles.rowIcon, { backgroundColor: 'rgba(76,175,80,0.12)' }]}>
-            {settings.dataEncryptionEnabled ? <Eye size={18} color={Colors.success} /> : <EyeOff size={18} color={Colors.textMuted} />}
-          </View>
+          <View style={styles.rowIcon}><Shield size={18} color={Colors.primary} /></View>
           <View style={styles.rowTextColumn}>
-            <Text style={styles.rowTitle}>Data Encryption</Text>
-            <Text style={styles.rowSubtitle}>For some security/diagnostics data</Text>
+            <Text style={styles.rowTitle}>Saved recovery records</Text>
+            <Text style={styles.rowSubtitle}>
+              {settings.dataEncryptionEnabled
+                ? 'Always encrypted in the app. Keep your device locked when you’re away.'
+                : 'Use the installed app for encrypted storage.'}
+            </Text>
           </View>
         </View>
-        <View style={[styles.toggle, settings.dataEncryptionEnabled && styles.toggleOn]}>
-          <View style={[styles.toggleThumb, settings.dataEncryptionEnabled && styles.toggleThumbOn]} />
-        </View>
-      </Pressable>
+      </View>
 
       <Pressable
         style={styles.settingRow}
@@ -371,8 +363,7 @@ export default function SecuritySettingsScreen() {
         <View style={styles.complianceTextWrap}>
           <Text style={styles.complianceTitle}>Privacy on your device</Text>
           <Text style={styles.complianceBody}>
-            {WELLNESS_APP_DISCLAIMER} Your information stays on this device unless you export or share it; optional
-            encryption and activity logging are for your own awareness only.
+            {WELLNESS_APP_DISCLAIMER} Personal recovery records stay on this device unless you share them. Subscription checks send a generated ID and technical details to RevenueCat. See Privacy Policy for details.
           </Text>
         </View>
       </View>

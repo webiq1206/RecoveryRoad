@@ -108,8 +108,6 @@ export interface MotivationalPackage {
   color: string;
   unlockMilestoneDays: number;
   statements: string[];
-  imageUrls: string[];
-  thumbnailUrl: string;
 }
 
 export interface WorkbookSection {

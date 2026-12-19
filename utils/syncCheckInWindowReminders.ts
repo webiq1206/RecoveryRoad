@@ -16,12 +16,6 @@ export const CHECKIN_WINDOW_REMINDER_DATA_TYPE = 'checkin_window_reminder';
 
 const isExpoGo = Constants.executionEnvironment === 'storeClient';
 
-const PERIOD_LABEL: Record<CheckInTimeOfDay, string> = {
-  morning: 'Morning',
-  afternoon: 'Afternoon',
-  evening: 'Evening',
-};
-
 const REMINDER_INTERVAL_MS = 2 * 60 * 60 * 1000;
 /** Avoid scheduling fires in the immediate past due to clock skew. */
 const MIN_LEAD_MS = 15_000;
@@ -168,8 +162,8 @@ export async function syncCheckInWindowReminders(
         await Notifications.scheduleNotificationAsync({
           identifier: id,
           content: {
-            title: `Time for your ${PERIOD_LABEL[period]} check-in`,
-            body: "Take a minute to log how you're doing in RecoveryRoad.",
+            title: 'Reminder',
+            body: 'Open the app when you’re ready.',
             sound: false,
             data: {
               type: CHECKIN_WINDOW_REMINDER_DATA_TYPE,

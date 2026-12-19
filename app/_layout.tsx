@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Stack, useGlobalSearchParams, usePathname } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import React, { useEffect, useCallback } from "react";
-import { ActivityIndicator, Platform, View } from "react-native";
+import { ActivityIndicator, Button, Platform, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { AppSystemBars } from "../components/AppSystemBars";
 import { ConnectionProvider } from "../providers/ConnectionProvider";
@@ -149,12 +149,22 @@ function RootLayoutNav() {
 }
 
 function SecuredApp() {
-  const { isLocked, isAuthenticated, settings, isSecuritySettingsReady } = useSecurity();
+  const { isLocked, isAuthenticated, settings, isSecuritySettingsReady, storageError, retryStorage } = useSecurity();
 
   const handleUnlock = useCallback(() => {
     console.log('[Security] App unlocked');
   }, []);
 
+  if (storageError) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', padding: 32, backgroundColor: Colors.background }}>
+        <Text style={{ color: Colors.text, fontSize: 18, marginBottom: 20 }}>
+          Secure storage is unavailable. Unlock your device, check free space and try again. Don’t uninstall the app or clear its data.
+        </Text>
+        <Button title="Try again" onPress={retryStorage} />
+      </View>
+    );
+  }
   if (!isSecuritySettingsReady) {
     return (
       <View style={{ flex: 1, backgroundColor: Colors.background, justifyContent: 'center', alignItems: 'center' }}>

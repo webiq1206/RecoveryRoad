@@ -18,12 +18,6 @@ export const MOTIVATIONAL_PACKAGES_21_25: MotivationalPackage[] = [
       'One recovering person can change the world.',
       'In giving, we receive.',
     ],
-    imageUrls: [
-      'https://images.unsplash.com/photo-1469571486292-0ba58a3f068b?w=600',
-      'https://images.unsplash.com/photo-1559027615-cd4628902d4a?w=600',
-      'https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?w=600',
-    ],
-    thumbnailUrl: 'https://images.unsplash.com/photo-1469571486292-0ba58a3f068b?w=400',
   },
   {
     id: 'pkg-22',
@@ -42,12 +36,6 @@ export const MOTIVATIONAL_PACKAGES_21_25: MotivationalPackage[] = [
       'An abundant life awaits those who choose recovery.',
       'Count your blessings, not your cravings.',
     ],
-    imageUrls: [
-      'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=600',
-      'https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?w=600',
-      'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=600',
-    ],
-    thumbnailUrl: 'https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?w=400',
   },
   {
     id: 'pkg-23',
@@ -66,12 +54,6 @@ export const MOTIVATIONAL_PACKAGES_21_25: MotivationalPackage[] = [
       'A peaceful mind is a powerful mind.',
       'Let go of chaos. Embrace the calm.',
     ],
-    imageUrls: [
-      'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=600',
-      'https://images.unsplash.com/photo-1510797215324-95aa89f43c33?w=600',
-      'https://images.unsplash.com/photo-1497436072909-60f360e1d4b1?w=600',
-    ],
-    thumbnailUrl: 'https://images.unsplash.com/photo-1510797215324-95aa89f43c33?w=400',
   },
   {
     id: 'pkg-24',
@@ -90,12 +72,6 @@ export const MOTIVATIONAL_PACKAGES_21_25: MotivationalPackage[] = [
       'You have not just recovered. You have transcended.',
       'The master has failed more times than the beginner has tried.',
     ],
-    imageUrls: [
-      'https://images.unsplash.com/photo-1519681393784-d120267933ba?w=600',
-      'https://images.unsplash.com/photo-1454496522488-7a8e488e8606?w=600',
-      'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=600',
-    ],
-    thumbnailUrl: 'https://images.unsplash.com/photo-1454496522488-7a8e488e8606?w=400',
   },
   {
     id: 'pkg-25',
@@ -114,11 +90,5 @@ export const MOTIVATIONAL_PACKAGES_21_25: MotivationalPackage[] = [
       'You have done what many thought impossible. Be proud.',
       'Your journey from darkness to light inspires the world.',
     ],
-    imageUrls: [
-      'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=600',
-      'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=600',
-      'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=600',
-    ],
-    thumbnailUrl: 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=400',
   },
 ];
